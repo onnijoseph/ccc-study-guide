@@ -210,6 +210,20 @@ figure.viz .note{font-size:13px;color:var(--muted);margin-top:12px}
 .hero h1{color:#fff;font-size:clamp(32px,5.4vw,58px);margin:.15em 0 .2em;max-width:760px}
 .hero .sub{font-family:var(--serif);font-size:clamp(18px,2.2vw,24px);opacity:.95;max-width:640px}
 .hero .ed{font:700 12px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--gold2)}
+.hero .by{margin-top:16px;font:500 15px/1.4 var(--sans);color:rgba(255,255,255,.85)}.hero .by b{color:#fff;font-size:18px}.hero .by span{display:block;color:var(--gold2);font-size:14px;margin-top:2px}
+.pdfcover .cby{margin-top:12mm;font:700 17pt var(--serif);color:#fff}
+.tm-lead{font-size:1.05em;max-width:640px}
+.tm-author{display:flex;gap:20px;align-items:center;margin:22px 0;padding:22px;border-radius:22px;background:linear-gradient(135deg,#14284b,#23417a);color:#fff;break-inside:avoid}
+.tm-author .av{flex:none;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:#f4d98a;color:#14284b;font:800 30px var(--sans)}
+.tm-author h2{color:#fff;margin:4px 0 6px;font-size:clamp(22px,3vw,30px)}.tm-author p{margin:0;opacity:.85;font-size:.95em}
+.role{font:700 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}.tm-author .role{color:#f4d98a}
+.tm-h{margin-top:26px}
+.tm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:14px;margin:12px 0 22px}
+.tm-card{background:var(--paper);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:18px;padding:18px;text-align:center;box-shadow:var(--shadow);break-inside:avoid}
+.tm-card .av{width:60px;height:60px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font:800 22px var(--sans)}
+.tm-card b{display:block;font:700 16px/1.3 var(--sans)}.tm-card span{display:block;color:var(--muted);font:500 13px var(--sans);margin-top:3px}
+.tm-fw{padding:16px 18px;border-radius:16px;background:var(--sky);font:500 15px/1.55 var(--sans);break-inside:avoid}.tm-fw a{font-weight:700}
+.tm-note{color:var(--muted);font-size:.92em;margin-top:18px}
 .hero .ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
 .hero .ctas a{text-decoration:none;padding:12px 18px;border-radius:14px;font-weight:700;background:#fff;color:#14306a}
 .hero .ctas a.ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35)}
@@ -490,7 +504,10 @@ function glossify(html){
 glossify.used=new Set();
 
 /* ---------------- nav ---------------- */
-const FRONT=[['foreword','Foreword'],['editors','A Word from the Editors'],['notes','About this guide'],['preface','How to Use This Book']];
+const AUTHOR='Engr. (Dr.) Joseph Yusuf ONNI';
+const EDITORS=['Bro. Tosin Morakinyo','C/E/B Irewole','C/E/S Opeyemi Ayelayin','Sis. Ayomikun Ayoola'];
+const initials=n=>n.replace(/\b(Engr|Dr|Bro|Sis)\.|\(Dr\.\)|[A-Z]\/[A-Z]\/[A-Z](\/[A-Z])?/g,'').trim().split(/\s+/).filter(Boolean).map((w,i,a)=>i===0||i===a.length-1?w[0].toUpperCase():'').join('');
+const FRONT=[['foreword','Foreword'],['team','Author & Editorial Team'],['editors','A Word from the Editors'],['notes','About this guide'],['preface','How to Use This Book']];
 const BACK=[['glossary','Glossary of Terms'],['appA','Appendix A: Rank Structure'],['appB','Appendix B: Fourfold Reference'],['appC','Appendix C: Course Sequences'],['sources','Select Sources'],['about','About This Edition']];
 const TOOLS=[['sorter','\u2696 Fourfold Sorter'],['quiz','\u2714 Knowledge Check'],['planner','\u{1F4C5} Course Planner'],['notesExport','\u270E My Notes'],['edition','\u2728 Edition Notes']];
 function buildNav(){
@@ -871,10 +888,17 @@ const FM={
  <p>This book began as a simple question asked in a Bible study class: <em>is this a rule from our Constitution, or is it something our parish has always done?</em> That question turned out to matter more than it first seemed. Celestians inherit a living tradition: white garments, seven candles, the removal of shoes on holy ground, and an order of ranks that runs from Brother to Pastor. Over more than seventy years of growth across Nigeria, Benin, the wider West African diaspora and congregations abroad, custom and constitution have often been spoken of in the same breath, as though they were the same thing.</p>
  <p>They are not always the same thing, and a leader who cannot tell the difference will eventually govern by habit rather than by principle. This guide was written to help Workers-in-Training, shepherds-in-formation, and institute students learn to ask, of any given practice: <em>is this written into our Constitution, is it a doctrine we confess, is it a liturgical practice we have kept without interruption, or is it a custom belonging to one parish or region?</em> None of the four categories is unimportant. A customary practice, faithfully kept, can carry as much spiritual weight in a congregation\u2019s life as a constitutional clause, but a leader serves the Church best by knowing which is which.</p>
  <p>We offer this volume in that spirit. We are not trying to correct the Church. We want to help those who serve it read its founding documents, its doctrine and its worship carefully, the way students everywhere study their own traditions. We hope Bible-study classes, Workers-in-Training, leadership courses and shepherd formation programmes will find it useful.</p>
- <div class="sign"><b>The Editors</b></div></div>`,
+ <div class="sign"><b>The Editorial Team</b><br>${EDITORS.join('<br>')}</div></div>`,
+ team:()=>`<div class="matter"><div class="kicker" style="color:var(--gold)">Front matter</div><h1>Author &amp; Editorial Team</h1>
+ <p class="tm-lead">This book was written by ${AUTHOR} and prepared for publication with a team of editors from the Celestial Church of Christ family.</p>
+ <div class="tm-author"><div class="av">${initials(AUTHOR)}</div><div><div class="role">\u270D\uFE0F Author</div><h2>${AUTHOR}</h2><p>Author of <em>The Celestial Church of Christ Constitution: An Annotated Study Guide and Leadership Manual</em>.</p></div></div>
+ <h2 class="tm-h">\u{1F4DD} Editors</h2>
+ <div class="tm-grid">${EDITORS.map((e,i)=>`<div class="tm-card" style="--c:${['#2563eb','#7c3aed','#059669','#db2777'][i%4]}"><div class="av">${initials(e)}</div><b>${e}</b><span>Editor</span></div>`).join('')}</div>
+ <div class="tm-fw"><div class="role">\u{1F64F} Foreword</div><b>A/M/S/E Emmanuel Afolabi</b><br>Shepherd-in-Charge, Celestial Church of Christ, Rehoboth Parish, Gbogan, Osun State<br><a class="noprint" href="#foreword">Read the Foreword \u2192</a></div>
+ <p class="tm-note">Spotted something to correct or improve? Please let the author or any of the editors know, so it can be considered for the next edition.</p></div>`,
  notes:()=>`<div class="matter prose"><div class="kicker" style="color:var(--gold)">Front matter</div><h1>About this guide</h1>
  <p style="font-family:var(--sans);font-size:15px;color:var(--muted)">Independent Study Edition \u00B7 First Edition, 2026</p>
- <p>This volume is an independent study guide and leadership-formation resource. It is written by students and teachers of the Celestial Church of Christ tradition for use in personal study, Bible-study classes, Workers-in-Training formation, and leadership-development programmes.</p>
+ <p>This volume is an independent study guide and leadership-formation resource. It is written by ${AUTHOR}, with an editorial team from the Celestial Church of Christ family (see <a href="#team">Author &amp; Editorial Team</a>), for use in personal study, Bible-study classes, Workers-in-Training formation, and leadership-development programmes.</p>
  <div class="box howto"><h3>A note on authority</h3><p>This book is <strong>not</strong> an official publication of Celestial Church of Christ Worldwide, of any specific Diocese, Parish, or governing council of the Church, and it has not been reviewed or approved by any such body. Where this guide quotes, paraphrases, or summarises the Constitution of the Celestial Church of Christ, readers should always verify the current wording against the official Constitution held by their own Diocese, since constitutional texts are periodically amended and some provisions vary between jurisdictions. Nothing in this book should be treated as superseding the judgment of a reader\u2019s own Pastor, Shepherd, or Diocesan authority.</p></div>
  <div class="box objectives"><h3>A note on method</h3><p>Throughout this guide, care has been taken to distinguish four categories of material: <span class="chip const">constitutional provisions</span> (drawn from the written Constitution and its incorporation documents), <span class="chip doct">official doctrine</span> (the Church\u2019s stated tenets, as found in its own published lectures and documents), <span class="chip litu">established liturgical practice</span> (the Church\u2019s consistent, long-standing mode of worship), and <span class="chip cust">customs that vary by parish or region</span> (practices observed in some congregations but not universally prescribed). Where the sources available to the author did not settle a question with certainty, the text says so plainly rather than presenting a guess as fact. This is a study aid, not a legal or ecclesiastical ruling.</p></div>
  <div class="box"><h3>A note on history</h3><p>Chapter 3 discusses the history of the Church\u2019s leadership following the passing of its founder, including a period in which more than one leader was recognised by different groups of Celestians. This history is presented descriptively and without taking a position on any leadership dispute, living or historical; readers belonging to different branches of the Church should feel free to supplement this chapter with their own branch\u2019s account.</p></div>
@@ -931,6 +955,7 @@ const FM={
  <li><b>Foreword:</b> a new Foreword by A/M/S/E Emmanuel Afolabi has been added; the original Foreword now appears as \u201cA Word from the Editors\u201d.</li>
  <li><b>Glossary:</b> five terms used in the text but not defined (Board of Trustees, District Supervisor, Pastor\u2019s Representative, Purification, Worker-in-Training) are added and marked.</li>
  <li><b>Tables:</b> the tables in Chapters 1, 5, 18, 19, 22 and 23 are presented as illustrations carrying the same information.</li>
+ <li><b>Author and editors:</b> the author, Engr. (Dr.) Joseph Yusuf ONNI, is now named on the cover and title pages, and a new Author &amp; Editorial Team page lists the editors.</li>
  <li><b>Style:</b> punctuation and phrasing have been lightly edited throughout for easier reading. Long dashes are replaced with ordinary punctuation, and some repeated stock phrases are reworded. The meaning of each sentence is unchanged.</li></ul></div>`,
 };
 const PRACTICES=[
@@ -1004,6 +1029,7 @@ function homeView(){
   const nextCh=CH.find(c=>!S.done[c.n])||CH[0];
   return `<section class="hero"><div class="ed">An independent annotated study guide \u00B7 First Edition 2026</div>
   <h1>The Celestial Church of Christ Constitution</h1><div class="sub">An Annotated Study Guide and Leadership Manual for Bible study, Workers-in-Training, shepherd formation and institute-level theological education.</div>
+  <div class="by">By <b>${AUTHOR}</b><span>Foreword by A/M/S/E Emmanuel Afolabi</span></div>
   <div class="ctas"><a href="#ch-${nextCh.n}">${done?'Continue: Chapter '+nextCh.n:'Start reading'} \u2192</a><a class="ghost" href="#foreword">Read the Foreword</a><a class="ghost" href="#sorter">Try the Fourfold Sorter</a>${FRAMED?'':'<a class="ghost" href="CCC-Constitution-Study-Guide.pdf" download>\u2B07 Download the PDF</a>'}</div>
   <svg class="art" viewBox="0 0 420 300" aria-hidden="true"><defs><radialGradient id="hg"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient><linearGradient id="hf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#fde68a"/></linearGradient></defs>
    <circle cx="210" cy="120" r="150" fill="url(#hg)" opacity=".55"/>
@@ -1034,13 +1060,14 @@ function pdfView(){
   function COVER(){return `<section class="pdfcover"><div class="ed">An independent annotated study guide \u00B7 First Edition 2026</div>
    <h1>The Celestial Church<br>of Christ Constitution</h1><div class="sub">An Annotated Study Guide and Leadership Manual</div>
    <div class="aud">For use in Bible study, Workers-in-Training formation, leadership development, shepherd formation, and institute-level theological education.</div>
-   <div style="margin-top:10mm;font:600 11pt var(--sans);color:#f4d98a">With a Foreword by A/M/S/E Emmanuel Afolabi<br><span style="font-weight:500;color:#fff;opacity:.85">Shepherd-in-Charge, Celestial Church of Christ, Rehoboth Parish, Gbogan</span></div>
+   <div class="cby">By ${AUTHOR}</div>
+   <div style="margin-top:6mm;font:600 11pt var(--sans);color:#f4d98a">With a Foreword by A/M/S/E Emmanuel Afolabi<br><span style="font-weight:500;color:#fff;opacity:.85">Shepherd-in-Charge, Celestial Church of Christ, Rehoboth Parish, Gbogan</span></div>
    <svg class="art" viewBox="0 0 420 220" aria-hidden="true"><defs><radialGradient id="cg"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient><linearGradient id="cf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#fde68a"/></linearGradient></defs>
     <ellipse cx="210" cy="80" rx="210" ry="90" fill="url(#cg)" opacity=".6"/>${[0,1,2,3,4,5,6].map(i=>{const x=60+i*50;return `<rect x="${x-9}" y="70" width="18" height="100" rx="4" fill="#fff"/><ellipse cx="${x}" cy="54" rx="8" ry="15" fill="url(#cf)"/><circle cx="${x}" cy="54" r="22" fill="url(#cg)"/>`}).join('')}
     <rect x="30" y="168" width="360" height="12" rx="6" fill="#f4d98a"/><rect x="190" y="180" width="40" height="22" fill="#c9971c"/><rect x="160" y="200" width="100" height="10" rx="5" fill="#f4d98a"/></svg>
    <div class="foot"><span>Foundations \u00B7 Doctrine \u00B7 Worship \u00B7 Administration \u00B7 Leadership Formation</span><span>Soli Deo Gloria</span></div></section>`}
   const toc=`<div class="toc"><div class="kicker" style="color:var(--gold)">Contents</div><h1>Contents</h1>
-   ${[['notes','About this guide'],['foreword','Foreword'],['editors','A Word from the Editors'],['preface','How to Use This Book']].map(f=>tocRow(f[0],f[1],'fm')).join('')}
+   ${[['notes','About this guide'],['team','Author & Editorial Team'],['foreword','Foreword'],['editors','A Word from the Editors'],['preface','How to Use This Book']].map(f=>tocRow(f[0],f[1],'fm')).join('')}
    ${VOLS.map(v=>tocRow('vol-'+v.n,`Volume ${v.n}: ${v.name}`,'lv0',`background:${v.color}`)+range(v.range[0],v.range[1]).map(n=>tocRow('ch-'+n,`<span class="n">${n}</span>${esc(CH[n-1].title)}`,'lv1')).join('')).join('')}
    <div style="height:8px"></div>
    ${[['glossary','Glossary of Terms'],['appA','Appendix A: The Spiritual Rank Structure at a Glance'],['appB','Appendix B: Constitutional, Doctrinal, Liturgical, and Customary'],['appC','Appendix C: Suggested Course Sequences'],['exercises','Self-Study Exercises'],['answers','Answer Key'],['sources','Select Sources'],['about','About This Edition'],['edition','Edition Notes'],['mynotes','My Notes']].map(f=>tocRow(f[0],f[1],'fm')).join('')}</div>`;
@@ -1063,7 +1090,7 @@ function pdfView(){
   return `<section class="bleedph" style="break-before:auto"></section>`+
    pdfSection('notes',FM.notes(),'')+
    pdfSection('toc',toc)+
-   pdfSection('foreword',foreword)+pdfSection('editors',FM.editors())+pdfSection('preface',FM.preface())+
+   pdfSection('team',FM.team())+pdfSection('foreword',foreword)+pdfSection('editors',FM.editors())+pdfSection('preface',FM.preface())+
    vols+
    pdfSection('glossary',FM.glossary().replace(/<input id="gq"[^>]*>/,'').replace(/<p style="font-size:13px[^]*?<\/p>/,''))+
    pdfSection('appA',FM.appA().replace(VIZ.ranks(),''))+
@@ -1074,7 +1101,7 @@ function pdfView(){
 }
 const COLOPHON=`<section class="colophon"><svg width="60" height="60" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#fff" fill-opacity=".1" stroke="#f4d98a"/><path d="M20 8v24M13 15h14" stroke="#f4d98a" stroke-width="3" stroke-linecap="round"/></svg>
     <h2 style="color:#fff;font-size:22pt;margin:8mm 0 4mm">Soli Deo Gloria</h2><p>\u201cLet all things be done decently and in order.\u201d<br>1 Corinthians 14:40</p>
-    <p style="font:500 9.5pt var(--sans);opacity:.75;margin-top:14mm">The Celestial Church of Christ Constitution: An Annotated Study Guide and Leadership Manual \u00B7 Independent Study Edition \u00B7 First Edition 2026.<br>An interactive web edition of this guide is also available.</p></section>`;
+    <p style="font:500 9.5pt var(--sans);opacity:.75;margin-top:14mm">The Celestial Church of Christ Constitution: An Annotated Study Guide and Leadership Manual \u00B7 Independent Study Edition \u00B7 First Edition 2026.<br>Written by ${AUTHOR}. Edited by ${EDITORS.join(', ')}.<br>An interactive web edition of this guide is also available.</p></section>`;
 
 /* ---------------- router ---------------- */
 function route(){
