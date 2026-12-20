@@ -32,6 +32,7 @@ button{font:inherit;cursor:pointer}
 #progress{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:linear-gradient(90deg,var(--gold),var(--vc));transition:width .15s}
 #topbar .brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--navy);text-decoration:none;white-space:nowrap}
 #topbar .brand small{font-weight:500;color:var(--muted)}
+#acctBtn{text-decoration:none;font:600 14px/1.6 var(--sans);white-space:nowrap}#acctBtn.in{background:var(--navy);color:var(--bg);border-color:var(--navy);border-radius:999px;min-width:38px;text-align:center}
 .iconbtn{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:6px 10px;min-width:38px}
 .iconbtn:hover{border-color:var(--vc)}
 #search{flex:1;max-width:420px;margin-left:auto;position:relative}
@@ -379,6 +380,7 @@ body.pdf .matter h1{font-size:28pt}
   </div>
   <button class="iconbtn" id="fsDown" title="Smaller text" aria-label="Smaller text">A&#8722;</button>
   <button class="iconbtn" id="fsUp" title="Larger text" aria-label="Larger text">A+</button>
+  <a class="iconbtn" id="acctBtn" href="#account" hidden aria-label="My account">Sign in</a>
   <button class="iconbtn" id="themeBtn" title="Light / dark" aria-label="Toggle dark mode">&#9790;</button>
   <div id="progress"></div>
 </div>
@@ -398,7 +400,7 @@ const strip=h=>h.replace(/<[^>]+>/g,'');
 /* ---------------- persistence ---------------- */
 const KEY='ccc-study-guide-v1';
 let S={}; try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){S={}}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{window.CCC_onSave&&window.CCC_onSave()}catch(e){}};
 S.done=S.done||{}; S.checks=S.checks||{}; S.notes=S.notes||{};
 /* ---------------- settings ---------------- */
 const root=document.documentElement;
@@ -410,7 +412,7 @@ $('#fsDown').onclick=()=>{S.fs=Math.max(15,(S.fs||18)-1);save();applySettings()}
 $('#menuBtn').onclick=()=>document.body.classList.toggle('navopen');
 
 const CH=DATA.chapters, VOLS=DATA.volumes;
-let PDF=false;const FRAMED=(()=>{try{return window.top!==window.self}catch(_){return true}})();
+let PDF=false;const EXT={};const FRAMED=(()=>{try{return window.top!==window.self}catch(_){return true}})();
 const CANDLES=['the Spirit of the LORD','the spirit of wisdom','the spirit of understanding','the spirit of counsel','the spirit of might','the spirit of knowledge','the spirit of the fear of the LORD'];
 const GOVD=['The Constitution describes the Pastor as holding \u201csole ultimate and unchallengeable authority on all matters affecting Church life.\u201d Succession is non-elective: a successor is named at a time understood to be chosen by God. Pastor\u2019s Representatives, appointed in consultation with Diocese Heads, report directly to the Pastor.','A regional administrative division of the Church, overseen by a Regional Head or Head of Diocese.','District Supervisors coordinate with the parishes under their charge, linking parish and diocese.','The Shepherd leads the local congregation with the thirty-three-member Parochial Committee, which handles day-to-day affairs and minor disciplinary matters \u2014 but cannot suspend or expel.'];
 const SANC={altar:['#c9971c','<b>The altar</b> faces east \u2014 toward the rising sun, an image of Christ, \u201cthe dayspring from on high\u201d (Luke 1:78). The seven-candle holder stands here. Only anointed men enter the altar area (Ch. 17).'],elders:['#7c3aed','<b>Elders</b> are seated surrounding the altar.'],choir:['#0891b2','<b>The choir</b> customarily stands to the altar\u2019s right.'],women:['#db2777','<b>Women</b> customarily sit on the north side \u2014 an expression of ordered, undistracted worship, not a statement about standing in the Church.'],men:['#2563eb','<b>Men</b> customarily sit on the south side.'],doors:['#059669','<b>Entrances</b> are typically to the west, south and north, so a worshipper moves symbolically toward the eastward altar. Shoes are removed before entering (Exodus 3:5; Joshua 5:15).']};
@@ -1083,11 +1085,12 @@ function route(){
   else if(r.startsWith('vol-')&&VOLS.find(v=>v.n===r.slice(4))){html=volView(r.slice(4));vc=VOLS.find(v=>v.n===r.slice(4)).color}
   else if(FM[r])html=FM[r]();
   else if(TOOLSV[r])html=TOOLSV[r]();
+  else if(EXT[r])html=EXT[r].view();
   else if(r==='pdf'){PDF=true;document.body.classList.add('pdf');if(window.__BLEED){document.body.classList.add('bleed');const st=document.createElement('style');st.textContent='@page{margin:0;@bottom-center{content:none}@bottom-left{content:none}}';document.head.appendChild(st)}html=pdfView()}
   else if(r==='all'){html=FM.foreword()+FM.editors()+FM.notes()+FM.preface()+CH.map(c=>renderChapter(c,{bare:true})).join('')+FM.glossary()+FM.appA()+FM.appB()+FM.appC()+FM.sources()+FM.about()}
   else html=homeView();
   root.style.setProperty('--vc',vc);
-  main.innerHTML=html;mount();initTool(r);
+  main.innerHTML=html;mount();initTool(r);if(EXT[r]&&EXT[r].init)EXT[r].init();
   $$('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.r===r));
   const act=$('#nav a.active');if(act)act.scrollIntoView({block:'nearest'});
   window.scrollTo({top:0,behavior:'instant'});
@@ -1199,6 +1202,11 @@ function highlight(q){const re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'
 function onScroll(){const h=document.documentElement;const p=h.scrollTop/(h.scrollHeight-h.clientHeight||1);$('#progress').style.width=(Math.min(1,p)*100)+'%'}
 window.addEventListener('scroll',onScroll,{passive:true});
 
+/* ---------------- extension bridge (account sync on the hosted site) ---------------- */
+window.CCC={EXT,esc,route,buildNav,get state(){return S},
+  replace(n){S=Object.assign({},S,n);S.done=S.done||{};S.checks=S.checks||{};S.notes=S.notes||{};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}buildNav();route()},
+  chapters:()=>CH.map(c=>({n:c.n,title:c.title})),volumes:()=>VOLS.map(v=>({n:v.n,name:v.name,color:v.color,range:v.range}))};
+if(!FRAMED&&/^https?:$/.test(location.protocol)){const sc=document.createElement('script');sc.src='account.js';sc.defer=true;document.body.appendChild(sc)}
 buildNav();route();
 })();
 </script>

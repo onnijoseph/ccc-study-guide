@@ -1,0 +1,36 @@
+# Turning on free sign-in (Firebase, about 10 minutes)
+
+The site's "Sign in" button stays hidden until these steps are done. Firebase's free **Spark** plan needs no card.
+
+1. Go to <https://console.firebase.google.com>, click **Create a project**, name it `ccc-study-guide`, and turn Google Analytics off.
+2. **Build → Authentication → Get started → Email/Password → Enable → Save.**
+3. **Authentication → Settings → Authorized domains → Add domain:** `onnijoseph.github.io`
+4. **Build → Firestore Database → Create database.** Pick a location close to your readers (for example `europe-west2`, London). Start in **production mode**.
+5. **Firestore Database → Rules:** replace everything with the contents of [`firestore.rules`](firestore.rules), then click **Publish**.
+6. **Project settings (gear icon) → General → Your apps → Web (`</>`)**: name it `study-guide` and click **Register app**. Do not tick Firebase Hosting.
+7. Copy the `firebaseConfig = { ... }` values into [`firebase-config.js`](firebase-config.js), replacing `null`:
+
+```js
+window.CCC_FIREBASE = {
+  apiKey: "…",
+  authDomain: "ccc-study-guide-xxxx.firebaseapp.com",
+  projectId: "ccc-study-guide-xxxx",
+  storageBucket: "…",
+  messagingSenderId: "…",
+  appId: "…"
+};
+```
+
+These values only identify the project and are safe to publish. Who can read what is enforced by `firestore.rules`: each reader can read, change and delete only their own record.
+
+## What readers get
+
+- **Create account:** full name, email, password, parish and role (Member, Worker-in-Training, Evangelist / Leader, Shepherd, Teacher / Class Leader, Other), with a consent tick box.
+- **Sign in** on any device. Completed chapters, ticked steps and notes sync automatically, and anything done before signing in is added to the account.
+- **My account:** progress per volume, "Continue" to the next chapter, edit details, sign out, password reset by email, and delete account (password required).
+
+## Free-plan limits
+
+These are well beyond a parish's needs: 50,000 sign-ins a month, 50,000 reads and 20,000 writes a day, and 1 GB of storage.
+
+Password-reset emails come from `noreply@<project>.firebaseapp.com`. You can change the sender name under **Authentication → Templates**.
