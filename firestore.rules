@@ -1,9 +1,12 @@
 rules_version = '2';
-// Celestial Church of Christ Constitution study guide: who can read and write what.
+// Study books by Engr. (Dr.) Joseph Yusuf ONNI (CCC study guide and Kingdom Principles): who can read and write what.
 // - Each signed-in reader can read and write only their own profile and progress document.
-// - New reader profiles can be created only from launch: 31 December 2026, 00:00 West Africa Time.
+// - Readers can create their profile at any time (Kingdom Principles is already open).
+// - The CCC study guide opens at launch: 31 December 2026, 00:00 West Africa Time.
 // - The book's release key (in document users/Boa1626rwBW0kEqUX73zCLrHFtE3) can be read only by signed-in readers,
 //   and only from launch. Without it the encrypted book and PDF on the website cannot be opened.
+// - Kingdom Principles is already open: its key (in document users/VVxjXh8QvMaXhnjWAnnPxfy3jut2) can be read
+//   by any signed-in reader, at any time.
 service cloud.firestore {
   match /databases/{database}/documents {
     function launched() { return request.time >= timestamp.value(1798671600000); }
@@ -18,9 +21,9 @@ service cloud.firestore {
         && (!('progress' in d) || d.progress is map);
     }
     match /users/{uid} {
-      allow read: if own(uid) || (uid == 'Boa1626rwBW0kEqUX73zCLrHFtE3' && signedIn() && launched());
+      allow read: if own(uid) || (uid == 'Boa1626rwBW0kEqUX73zCLrHFtE3' && signedIn() && launched()) || (uid == 'VVxjXh8QvMaXhnjWAnnPxfy3jut2' && signedIn());
       allow delete: if own(uid);
-      allow create: if own(uid) && valid() && (launched() || uid == 'Boa1626rwBW0kEqUX73zCLrHFtE3');
+      allow create: if own(uid) && valid();
       allow update: if own(uid) && valid();
     }
     match /{document=**} {
