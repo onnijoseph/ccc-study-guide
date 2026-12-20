@@ -91,7 +91,9 @@
         if (!snap.exists) doc.createdAt = firebase.firestore.FieldValue.serverTimestamp();
         await ref().set(doc, { merge: true });
         lastSync = new Date();
-        C.replace(merged);
+        const late = merge(merged, progress()); // keep anything done on this page while the account was loading
+        C.replace(late);
+        if (JSON.stringify(late) !== JSON.stringify(merged)) push();
       } catch (e) { say('Signed in, but your progress could not be loaded: ' + friendly(e), true); }
       loading = false;
     }
