@@ -1,4 +1,10 @@
-// Firebase web configuration for the study guide's free sign-in.
+// Firebase web configuration for the study guide's free sign-in (project: celestial-constitution).
 // These values identify the project; they are not secret. Access is controlled by firestore.rules.
-// Leave as null until the Firebase project exists: the "Sign in" button stays hidden until then.
-window.CCC_FIREBASE = null;
+window.CCC_FIREBASE = {
+  apiKey: "AIzaSyACjcg210nJD0bMcXoSsI36WNEXT2bAZz0",
+  authDomain: "celestial-constitution.firebaseapp.com",
+  projectId: "celestial-constitution",
+  storageBucket: "celestial-constitution.firebasestorage.app",
+  messagingSenderId: "373844017356",
+  appId: "1:373844017356:web:4527c97c893ea2b5a58269"
+};

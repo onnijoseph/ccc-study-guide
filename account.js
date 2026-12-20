@@ -197,7 +197,7 @@
         if (!name || !em || !pw) return stop('Fill in your name, email and password.');
         if (!$('#upOk').checked) return stop('Please tick the box to agree before creating your account.');
         window.__accPending = { name: name.slice(0, 80), parish: v('upParish').trim().slice(0, 100), role: v('upRole') || 'Member' };
-        go(fUp, () => auth.createUserWithEmailAndPassword(em, pw)); };
+        go(fUp, async () => { await auth.createUserWithEmailAndPassword(em, pw); tab = 'in'; }); };
       const eo = $('#edOpen'); if (eo) eo.onclick = () => { editing = true; say(''); C.route(); };
       const ec = $('#edCancel'); if (ec) ec.onclick = () => { editing = false; C.route(); };
       const fEd = $('#fEd'); if (fEd) fEd.onsubmit = e => { e.preventDefault();
@@ -205,7 +205,7 @@
         if (!n.name) return stop('Your name cannot be empty.');
         go(fEd, async () => { await ref().set(n, { merge: true }); profile = n; editing = false; paintBtn(); }, 'Details saved.'); };
       const out = $('#out'); if (out) out.onclick = () => go(null, async () => {
-        clearTimeout(timer); await push(); await auth.signOut();
+        clearTimeout(timer); await push(); await auth.signOut(); tab = 'in';
         C.replace({ done: {}, checks: {}, notes: {} }); // so the next person on this device starts clean
       }, 'You are signed out. Your progress is safe in your account.');
       const del = $('#del'); if (del) del.onclick = () => { delAsk = true; say(''); C.route(); };
