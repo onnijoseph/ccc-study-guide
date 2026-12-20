@@ -1,15 +1,27 @@
 rules_version = '2';
-// Each signed-in reader can read and write only their own profile and progress document.
+// Celestial Church of Christ Constitution study guide: who can read and write what.
+// - Each signed-in reader can read and write only their own profile and progress document.
+// - New reader profiles can be created only from launch: 31 December 2026, 00:00 West Africa Time.
+// - The book's release key (in document users/Boa1626rwBW0kEqUX73zCLrHFtE3) can be read only by signed-in readers,
+//   and only from launch. Without it the encrypted book and PDF on the website cannot be opened.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function launched() { return request.time >= timestamp.value(1798671600000); }
+    function signedIn() { return request.auth != null; }
+    function own(uid) { return signedIn() && request.auth.uid == uid; }
+    function valid() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'parish', 'role', 'email', 'progress', 'createdAt', 'updatedAt'])
+        && (!('name' in d) || (d.name is string && d.name.size() <= 80))
+        && (!('parish' in d) || (d.parish is string && d.parish.size() <= 100))
+        && (!('role' in d) || (d.role is string && d.role.size() <= 40))
+        && (!('progress' in d) || d.progress is map);
+    }
     match /users/{uid} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'parish', 'role', 'email', 'progress', 'createdAt', 'updatedAt'])
-        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 80))
-        && (!('parish' in request.resource.data) || (request.resource.data.parish is string && request.resource.data.parish.size() <= 100))
-        && (!('role' in request.resource.data) || (request.resource.data.role is string && request.resource.data.role.size() <= 40))
-        && (!('progress' in request.resource.data) || request.resource.data.progress is map);
+      allow read: if own(uid) || (uid == 'Boa1626rwBW0kEqUX73zCLrHFtE3' && signedIn() && launched());
+      allow delete: if own(uid);
+      allow create: if own(uid) && valid() && (launched() || uid == 'Boa1626rwBW0kEqUX73zCLrHFtE3');
+      allow update: if own(uid) && valid();
     }
     match /{document=**} {
       allow read, write: if false;

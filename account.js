@@ -207,6 +207,7 @@
       const out = $('#out'); if (out) out.onclick = () => go(null, async () => {
         clearTimeout(timer); await push(); await auth.signOut(); tab = 'in';
         C.replace({ done: {}, checks: {}, notes: {} }); // so the next person on this device starts clean
+        if (window.CCC_GATED) location.reload(); // back to the sign-in page
       }, 'You are signed out. Your progress is safe in your account.');
       const del = $('#del'); if (del) del.onclick = () => { delAsk = true; say(''); C.route(); };
       const dc = $('#delCancel'); if (dc) dc.onclick = () => { delAsk = false; C.route(); };
@@ -217,6 +218,7 @@
           await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pw));
           await ref().delete(); await u.delete(); delAsk = false;
           C.replace({ done: {}, checks: {}, notes: {} });
+          if (window.CCC_GATED) location.reload();
         }, 'Your account and saved progress have been deleted.'); };
     }
   };
@@ -225,10 +227,11 @@
     try {
       await load('firebase-config.js');
       const cfg = window.CCC_FIREBASE; if (!cfg || !cfg.apiKey) return; // not set up yet: stay hidden
-      await load('vendor/firebase-app-compat.js'); await load('vendor/firebase-auth-compat.js'); await load('vendor/firebase-firestore-compat.js');
-      firebase.initializeApp(cfg);
+      if (!window.firebase) { await load('vendor/firebase-app-compat.js'); await load('vendor/firebase-auth-compat.js'); await load('vendor/firebase-firestore-compat.js'); }
+      const fresh = !firebase.apps.length; // the launch gate may have started Firebase already
+      if (fresh) firebase.initializeApp(cfg);
       auth = firebase.auth(); db = firebase.firestore();
-      if (cfg.emulator) { auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); db.useEmulator('127.0.0.1', 8080); }
+      if (cfg.emulator && fresh) { auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); db.useEmulator('127.0.0.1', 8080); }
       auth.onAuthStateChanged(onUser);
     } catch (e) { console.warn('Account features unavailable:', e); }
   })();

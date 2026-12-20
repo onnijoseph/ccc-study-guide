@@ -2,9 +2,13 @@
 
 Live site: https://onnijoseph.github.io/ccc-study-guide/
 
-- `index.html`: the interactive web edition.
-- `CCC-Constitution-Study-Guide.pdf`: the print edition (134 pages, A4).
-- `account.js`, `firebase-config.js`, `firestore.rules`, `vendor/`: optional free sign-in so readers can save their progress across devices. See [SETUP-FIREBASE.md](SETUP-FIREBASE.md).
+**Launch: Thursday, 31 December 2026, 00:00 West Africa Time.** Until then the site shows a "coming soon" page with a countdown. From launch, readers create a free account or sign in, and the book opens.
+
+- `index.html` and `gate.js`: the page readers see (coming soon, then sign-in).
+- `book.enc`: the interactive web edition, encrypted.
+- `pdf.enc`: the 135-page printable edition (A4), encrypted. Signed-in readers download it from the book's home page.
+- `account.js`, `firebase-config.js`, `vendor/`: free sign-in (Firebase Spark plan) and progress saving.
+- `firestore.rules`: the database rules. They hand the decryption key only to signed-in readers, and only from launch time. See [SETUP-FIREBASE.md](SETUP-FIREBASE.md).
 
 Written by Engr. (Dr.) Joseph Yusuf ONNI. Edited by Bro. Tosin Morakinyo, C/E/B Irewole, C/E/S Opeyemi Ayelayin and Sis. Ayomikun Ayoola.
 
