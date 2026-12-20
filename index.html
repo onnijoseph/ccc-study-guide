@@ -419,7 +419,7 @@ const SANC={altar:['#c9971c','<b>The altar</b> faces east, toward the rising sun
 const volOf=n=>VOLS.find(v=>n>=v.range[0]&&n<=v.range[1]);
 const CAT={const:{name:'Constitutional',icon:'\u2696',desc:'Traceable to the written Constitution or its incorporation documents.'},
            doct:{name:'Doctrinal',icon:'\u271D',desc:'Part of what the Church teaches and confesses.'},
-           litu:{name:'Liturgical',icon:'\u2736',desc:'Part of how the Church consistently worships, though not written into the Constitution.'},
+           litu:{name:'Liturgical',icon:'\u{1F56F}',desc:'Part of how the Church consistently worships, though not written into the Constitution.'},
            cust:{name:'Customary',icon:'\u2302',desc:'Observed in some parishes or regions, but not uniformly prescribed.'}};
 
 /* ---------------- icons ---------------- */
@@ -492,9 +492,9 @@ glossify.used=new Set();
 /* ---------------- nav ---------------- */
 const FRONT=[['foreword','Foreword'],['editors','A Word from the Editors'],['notes','About this guide'],['preface','How to Use This Book']];
 const BACK=[['glossary','Glossary of Terms'],['appA','Appendix A: Rank Structure'],['appB','Appendix B: Fourfold Reference'],['appC','Appendix C: Course Sequences'],['sources','Select Sources'],['about','About This Edition']];
-const TOOLS=[['sorter','Fourfold Sorter'],['quiz','Knowledge Check'],['planner','Course Planner'],['notesExport','My Notes'],['edition','Edition Notes']];
+const TOOLS=[['sorter','\u2696 Fourfold Sorter'],['quiz','\u2714 Knowledge Check'],['planner','\u{1F4C5} Course Planner'],['notesExport','\u270E My Notes'],['edition','\u2728 Edition Notes']];
 function buildNav(){
-  let h='<h4>Start</h4><a href="#home" data-r="home">Home</a>';
+  let h='<h4>Start</h4><a href="#home" data-r="home">\u{1F3E0} Home</a>';
   h+='<h4>Front matter</h4>'+FRONT.map(f=>`<a href="#${f[0]}" data-r="${f[0]}">${f[1]}</a>`).join('');
   for(const v of VOLS){
     h+=`<div class="vol"><a class="volhead" href="#vol-${v.n}" data-r="vol-${v.n}" style="color:${v.color}"><span class="dot" style="background:${v.color}"></span>Volume ${v.n}: ${v.name}</a>`;
@@ -504,7 +504,7 @@ function buildNav(){
   }
   h+='<h4>Back matter</h4>'+BACK.map(f=>`<a href="#${f[0]}" data-r="${f[0]}">${f[1]}</a>`).join('');
   h+='<h4>Interactive tools</h4>'+TOOLS.map(f=>`<a href="#${f[0]}" data-r="${f[0]}">${f[1]}</a>`).join('');
-  h+='<h4>Print</h4><a href="#all" data-r="all">Whole book (for printing)</a>';
+  h+='<h4>Print</h4><a href="#all" data-r="all">\u{1F5A8} Whole book (for printing)</a>';
   $('#nav').innerHTML=h;
 }
 
@@ -545,7 +545,7 @@ function renderChapter(c,opts={}){
    <div class="kicker" style="color:var(--gold2);margin-top:10px">Chapter ${c.n}</div>
    <h1>${esc(c.title)}</h1>
    <div class="epi">${esc(c.epigraph)}</div><div class="ref">${esc(c.ref)}</div>
-   <div class="meta"><span class="pill">${mins} min read</span><span class="pill">${c.blocks.filter(b=>b.kind==='section'&&b.title&&/^\d/.test(b.title)).length} sections</span>
+   <div class="meta"><span class="pill">\u23F1 ${mins} min read</span><span class="pill">\u{1F4D6} ${c.blocks.filter(b=>b.kind==='section'&&b.title&&/^\d/.test(b.title)).length} sections</span>
    <button class="pill noprint ${S.done[c.n]?'on':''}" data-done="${c.n}">${S.done[c.n]?'\u2713 Completed':'Mark chapter complete'}</button></div>
   </header><div class="prose">`;
   c.blocks.forEach((b,bi)=>{
@@ -555,19 +555,19 @@ function renderChapter(c,opts={}){
         h+= m?`<h2 id="s-${m[1]}"><span class="secno">${m[1]}</span>${esc(m[2])}</h2>`:`<h2>${esc(b.title)}</h2>`;}
       h+=renderItems(b.items,{fmt,n:c.n,key});
     } else if(b.kind==='objectives'){
-      h+=`<div class="box objectives"><h3>Learning objectives</h3>${renderItems(b.items,{fmt,n:c.n,key,check:true})}</div>`;
+      h+=`<div class="box objectives"><h3>\u{1F3AF} Learning objectives</h3>${renderItems(b.items,{fmt,n:c.n,key,check:true})}</div>`;
     } else if(b.kind==='howto'){
-      h+=`<div class="box howto"><h3>How to read this section</h3>${renderItems(b.items,{fmt,n:c.n,key})}</div>`;
+      h+=`<div class="box howto"><h3>\u{1F9ED} How to read this section</h3>${renderItems(b.items,{fmt,n:c.n,key})}</div>`;
     } else if(b.kind==='reflection'){
       h+=`<div class="box reflection"><h3>Leadership reflection</h3>${renderItems(b.items,{fmt,n:c.n,key})}</div>`;
     } else if(b.kind==='application'){
-      h+=`<div class="box application"><h3>Practical application</h3>${renderItems(b.items,{fmt,n:c.n,key,check:true})}</div>`;
+      h+=`<div class="box application"><h3>\u{1F6E0} Practical application</h3>${renderItems(b.items,{fmt,n:c.n,key,check:true})}</div>`;
     } else if(b.kind==='takeaways'){
-      h+=`<div class="box takeaways"><h3>Key takeaways</h3><div class="tgrid">${b.items.map((it,i)=>`<div class="tk"><b>${i+1}</b><div>${fmt(it.h)}</div></div>`).join('')}</div></div>`;
+      h+=`<div class="box takeaways"><h3>\u{1F511} Key takeaways</h3><div class="tgrid">${b.items.map((it,i)=>`<div class="tk"><b>${i+1}</b><div>${fmt(it.h)}</div></div>`).join('')}</div></div>`;
     } else if(b.kind==='questions'&&PDF){
-      h+=`<div class="box questions"><h3>Discussion questions</h3><ol class="pq">${b.items.map(it=>`<li>${fmt(it.h)}<div class="lines" style="height:78px"></div></li>`).join('')}</ol></div>`;
+      h+=`<div class="box questions"><h3>\u{1F4AC} Discussion questions</h3><ol class="pq">${b.items.map(it=>`<li>${fmt(it.h)}<div class="lines" style="height:78px"></div></li>`).join('')}</ol></div>`;
     } else if(b.kind==='questions'){
-      h+=`<div class="box questions"><h3>Discussion questions</h3><p style="font-size:14px;color:var(--muted)">Open a question to write your answer. Notes are saved on this device only.</p>`+
+      h+=`<div class="box questions"><h3>\u{1F4AC} Discussion questions</h3><p style="font-size:14px;color:var(--muted)">Open a question to write your answer. Notes are saved on this device only.</p>`+
         b.items.map((it,i)=>{const id=c.n+'-'+i;const has=!!(S.notes[id]||'').trim();
           return `<details class="q"><summary><span class="n">${i+1}</span><span>${fmt(it.h)}</span><span class="st" data-st="${id}">${has?'\u2713 noted':''}</span></summary><textarea data-note="${id}" placeholder="Your reflections\u2026">${esc(S.notes[id]||'')}</textarea></details>`}).join('')+'</div>';
     }
@@ -795,13 +795,13 @@ const CASES={
  5:{ch:[3,29],cats:['cust'],hint:['Chapter 3: present succession history as history, without demanding agreement, and redirect to the learning objectives.','Name the shared inheritance (doctrine, worship, symbols, calling) that unites Celestians across branches.','Follow up privately with both elders afterwards (Ch. 29): peacemaking engages conflict early and without contempt.']},
 };
 function caseBox(k){if(PDF){const c=CASES[k];
-  return `<div class="casebox"><h4>Work through Case ${['','One','Two','Three','Four','Five'][k]}</h4>
+  return `<div class="casebox"><h4>\u{1F9E9} Work through Case ${['','One','Two','Three','Four','Five'][k]}</h4>
   <div><b>1. Chapters that bear on it:</b> ${c.ch.map(n=>`Ch. ${n} (${esc(CH[n-1].title)})`).join(' \u00B7 ')}</div>
   <div style="margin-top:6px"><b>2. Which elements are involved?</b> ${Object.values(CAT).map(cv=>`<span style="margin-left:10px"><span class="sq"></span>${cv.name}</span>`).join('')}</div>
   <div style="margin-top:6px"><b>3. What would you actually say?</b><div class="lines" style="height:104px"></div></div>
   <div style="margin-top:6px"><b>The guide\u2019s principles</b><ul style="margin:4px 0 0">${c.hint.map(h=>`<li>${h}</li>`).join('')}</ul></div></div>`}
   const c=CASES[k];const nid='case'+k;const sel=(S.cases||{})[k]||[];
-  return `<div class="casebox"><h4>Work through Case ${['','One','Two','Three','Four','Five'][k]}</h4>
+  return `<div class="casebox"><h4>\u{1F9E9} Work through Case ${['','One','Two','Three','Four','Five'][k]}</h4>
   <div><b>1. Chapters that bear on it:</b> ${c.ch.map(n=>`<a class="chlink" href="#ch-${n}">Ch. ${n} \u00B7 ${esc(CH[n-1].title)}</a>`).join('')}</div>
   <div style="margin-top:8px"><b>2. Which elements are involved?</b> <span style="color:var(--muted);font-size:13px">(tap all that apply)</span>
    <div class="cats" data-case="${k}">${Object.entries(CAT).map(([ck,cv])=>`<button class="${ck} ${sel.includes(ck)?'on':''}" data-cat="${ck}">${cv.icon} ${cv.name}</button>`).join('')}</div></div>
@@ -885,14 +885,14 @@ const FM={
  <div class="volgrid">${VOLS.map(v=>`<a class="volcard" href="#vol-${v.n}" style="background:linear-gradient(140deg,${v.color},color-mix(in srgb,${v.color} 55%,#0b1530))"><span class="vn">${v.n}</span><h3>Volume ${v.n}: ${v.name}</h3><p>${v.blurb}</p></a>`).join('')}</div>
  <h2>Chapter features</h2><p>Every chapter follows the same pattern, so that a class can move through the book at a steady pace:</p>
  <div class="cards" style="font-family:var(--sans)">
-  <div class="icard"><h4>Scripture epigraph</h4><p>Frames the chapter\u2019s theme.</p></div>
-  <div class="icard"><h4>Learning objectives</h4><p>What a reader should be able to do by the chapter\u2019s end. Tick them off as you go.</p></div>
-  <div class="icard"><h4>Teaching text</h4><p>Organised into short, numbered sections.</p></div>
-  <div class="icard"><h4>How to read this section</h4><p>Flags whether a claim is <span class="chip const">constitutional</span> <span class="chip doct">doctrinal</span> <span class="chip litu">liturgical</span> or <span class="chip cust">customary</span>.</p></div>
-  <div class="icard"><h4>Leadership reflection</h4><p>Connects the chapter to the work of shepherding.</p></div>
-  <div class="icard"><h4>Practical application</h4><p>Concrete next steps for workers and leaders.</p></div>
-  <div class="icard"><h4>Key takeaways</h4><p>The chapter in a few lines.</p></div>
-  <div class="icard"><h4>Discussion questions</h4><p>For a class, a Workers-in-Training session, or personal reflection, with space for your notes.</p></div></div>
+  <div class="icard"><h4>\u{1F4DC} Scripture epigraph</h4><p>Frames the chapter\u2019s theme.</p></div>
+  <div class="icard"><h4>\u{1F3AF} Learning objectives</h4><p>What a reader should be able to do by the chapter\u2019s end. Tick them off as you go.</p></div>
+  <div class="icard"><h4>\u{1F4D6} Teaching text</h4><p>Organised into short, numbered sections.</p></div>
+  <div class="icard"><h4>\u{1F9ED} How to read this section</h4><p>Flags whether a claim is <span class="chip const">constitutional</span> <span class="chip doct">doctrinal</span> <span class="chip litu">liturgical</span> or <span class="chip cust">customary</span>.</p></div>
+  <div class="icard"><h4>\u{1F64F} Leadership reflection</h4><p>Connects the chapter to the work of shepherding.</p></div>
+  <div class="icard"><h4>\u{1F6E0} Practical application</h4><p>Concrete next steps for workers and leaders.</p></div>
+  <div class="icard"><h4>\u{1F511} Key takeaways</h4><p>The chapter in a few lines.</p></div>
+  <div class="icard"><h4>\u{1F4AC} Discussion questions</h4><p>For a class, a Workers-in-Training session, or personal reflection, with space for your notes.</p></div></div>
  <p style="margin-top:1.2em">A class leader may reasonably cover one chapter per session; a full course of study, moving at that pace, would run approximately thirty sessions, roughly a full academic year at one session per week, or an intensive quarter at two or three sessions per week for an institute setting. The <a href="#planner">Course Planner</a> will build a dated schedule for you.</p>
  <div class="toolbar"><a class="btn primary" href="#ch-1" style="--vc:#2563eb">Begin Chapter 1 \u2192</a></div></div>`,
  glossary:()=>`<div class="matter"><div class="kicker" style="color:var(--gold)">Back matter</div><h1>Glossary of Terms</h1>
@@ -990,7 +990,7 @@ const TOOLSV={
  planner:()=>`<div class="matter"><div class="kicker" style="color:var(--gold)">Interactive tool</div><h1>Course Planner</h1><p>Choose a course sequence from Appendix C and a start date to build a printable session schedule.</p>
  <div class="calc"><label>Course<select id="pTrack">${TRACKS.map(t=>`<option value="${t.id}">${t.name} (${t.ch.length})</option>`).join('')}</select></label>
  <label>First session<input type="date" id="pStart"></label><label>Sessions per week<select id="pPer"><option>1</option><option>2</option><option>3</option></select></label>
- <button class="btn primary" id="pGo">Build schedule</button>${FRAMED?'':'<button class="btn" onclick="window.print()">Print</button>'}</div><div id="pOut" class="card" style="display:none"></div></div>`,
+ <button class="btn primary" id="pGo">Build schedule</button>${FRAMED?'':'<button class="btn" onclick="window.print()">\u{1F5A8} Print</button>'}</div><div id="pOut" class="card" style="display:none"></div></div>`,
  notesExport:()=>{const items=Object.entries(S.notes).filter(([k,v])=>v&&v.trim());
   return `<div class="matter"><div class="kicker" style="color:var(--gold)">Interactive tool</div><h1>My Notes</h1><p>Everything you have written in discussion questions and case studies, gathered in one place. Notes are stored only in this browser.</p>
   <div class="toolbar"><button class="btn primary" id="dlNotes">\u2398 Copy all notes</button><button class="btn" id="dlNotesF">\u2B07 Download as text</button><button class="btn" id="clrAll">Reset all progress</button></div>
@@ -1019,7 +1019,7 @@ function homeView(){
   <a class="icard" href="#ch-11" style="--c:#7c3aed;text-decoration:none"><div class="ic">${I.flame}</div><h4>Prayer-hour clock</h4><p>A live clock showing the next of the seven prayer hours.</p></a>
   <a class="icard" href="#quiz" style="--c:#059669;text-decoration:none"><div class="ic">\u2714</div><h4>Knowledge Check</h4><p>Fifteen questions across the five volumes.</p></a>
   <a class="icard" href="#ch-30" style="--c:#db2777;text-decoration:none"><div class="ic">${I.users}</div><h4>Case studies</h4><p>Five realistic leadership situations to reason through.</p></a>
-  <a class="icard" href="#planner" style="--c:#0891b2;text-decoration:none"><div class="ic">\u25A4</div><h4>Course Planner</h4><p>Turn a course sequence into a dated, printable schedule.</p></a></div>`;
+  <a class="icard" href="#planner" style="--c:#0891b2;text-decoration:none"><div class="ic">\u{1F4C5}</div><h4>Course Planner</h4><p>Turn a course sequence into a dated, printable schedule.</p></a></div>`;
 }
 function volView(n){const v=VOLS.find(x=>x.n===n);
   return `<div style="--vc:${v.color}"><header class="chhead"><div class="big">${v.n}</div><div class="kicker" style="color:var(--gold2)">Volume ${v.n}</div><h1>${v.name}</h1><div class="epi">${v.blurb}</div></header>
@@ -1126,7 +1126,7 @@ function initSorter(){
     b.addEventListener('drop',e=>{e.preventDefault();b.classList.remove('over');const t=$(`.token[data-i="${e.dataTransfer.getData('text')}"]`);if(t){t.classList.remove('ok','bad');b.appendChild(t)}});
     b.addEventListener('click',()=>{if(selToken){selToken.classList.remove('sel','ok','bad');b.appendChild(selToken);selToken=null}})});
   $('#sortCheck').onclick=()=>{let ok=0,placed=0;$$('.bin').forEach(b=>$$('.token',b).forEach(t=>{placed++;const good=SORT_ITEMS[t.dataset.i][1].includes(b.dataset.bin);t.classList.toggle('ok',good);t.classList.toggle('bad',!good);if(good)ok++}));
-    const left=$$('#pool .token').length;$('#sortRes').innerHTML=`<div class="result">${ok} of ${placed} placed correctly${left?` \u00B7 ${left} still to sort`:''}. ${ok===SORT_ITEMS.length?'Perfect! You can tell constitution from custom!':'Red items belong elsewhere. Drag them again, or check Appendix B.'}</div>`};
+    const left=$$('#pool .token').length;$('#sortRes').innerHTML=`<div class="result">${ok} of ${placed} placed correctly${left?` \u00B7 ${left} still to sort`:''}. ${ok===SORT_ITEMS.length?'\u{1F389} Perfect! You can tell constitution from custom!':'Red items belong elsewhere. Drag them again, or check Appendix B.'}</div>`};
   $('#sortReset').onclick=initSorter;
 }
 function renderQuiz(v){
@@ -1166,12 +1166,12 @@ document.addEventListener('click',e=>{
   const opt=t.closest('[data-opt]');if(opt){const qq=opt.closest('.qq');if(qq.classList.contains('answered'))return;qq.classList.add('answered');const q=QUIZ[qq.dataset.qi];const j=+opt.dataset.opt;
     $$('button',qq).forEach((b,k)=>{if(k===q[3])b.classList.add('right');else if(k===j)b.classList.add('wrong')});
     const A=window.__qa;A.answered++;if(j===q[3])A.right++;const sc=$('#qscore');sc.style.display='block';sc.textContent=`Score: ${A.right} / ${A.answered} answered (of ${A.total}).`;
-    if(A.answered===A.total){if(A.total===15)S.quizBest=Math.max(S.quizBest||0,A.right);save();sc.textContent+=A.right===A.total?' Excellent!':' Review the explanations above, then try again.'}return}
+    if(A.answered===A.total){if(A.total===15)S.quizBest=Math.max(S.quizBest||0,A.right);save();sc.textContent+=A.right===A.total?' \u{1F389} Excellent!':' Review the explanations above, then try again.'}return}
   if(t.id==='pGo'){const tr=TRACKS.find(x=>x.id===$('#pTrack').value);const per=+$('#pPer').value;const start=new Date($('#pStart').value||Date.now());
     const gap=[0,[7],[0,3],[0,2,4]][per];let rows=[];
     tr.ch.forEach((n,i)=>{const wk=Math.floor(i/per),slot=i%per;const d=new Date(start);d.setDate(d.getDate()+wk*7+(per===1?0:gap[slot]));
       rows.push(`<tr><td>${i+1}</td><td>${d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</td><td><a class="chlink" href="#ch-${n}">Ch. ${n}</a> ${esc(CH[n-1].title)}</td><td>Volume ${volOf(n).n}</td></tr>`)});
-    if(tr.id==='inst')rows.push(`<tr><td></td><td>Capstone</td><td colspan="2">Chapter 30 case studies: role-play or small-group presentation</td></tr>`);
+    if(tr.id==='inst')rows.push(`<tr><td>\u2605</td><td>Capstone</td><td colspan="2">Chapter 30 case studies: role-play or small-group presentation</td></tr>`);
     const o=$('#pOut');o.style.display='block';o.innerHTML=`<h3 style="margin-top:0">${tr.name}: ${tr.ch.length} sessions</h3><table class="t"><tr><th>#</th><th>Date</th><th>Chapter</th><th>Volume</th></tr>${rows.join('')}</table>`;return}
   if(!t.closest('#search'))$('#results').style.display='none';
 });
