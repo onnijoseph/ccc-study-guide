@@ -5,11 +5,13 @@
    Everything is made live in the browser: no audio files, nothing sent anywhere. */
 (function () {
   'use strict';
-  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
+  const HAS_TTS = 'speechSynthesis' in window && !!window.SpeechSynthesisUtterance;
+  const CAN_CLIP = !!(window.crypto && crypto.subtle && window.TextEncoder);
+  if (!HAS_TTS && !CAN_CLIP) return;
   const me = document.currentScript, BOOK = (me && me.dataset.book) || 'book';
-  const SS = window.speechSynthesis, $ = (s, r = document) => r.querySelector(s);
+  const SS = HAS_TTS ? window.speechSynthesis : { speak() { }, cancel() { }, getVoices() { return []; }, set onvoiceschanged(f) { } }, $ = (s, r = document) => r.querySelector(s);
   const PREF_KEY = 'onni-ra', LS = (() => { try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch (e) { return {}; } })();
-  const pref = Object.assign({ rate: 1, fx: true, vol: 0.7, two: true, auto: true, voice: '' }, LS);
+  const pref = Object.assign({ rate: 1, fx: true, vol: 0.7, two: true, auto: true, voice: '', author: true }, LS);
   const savePref = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(pref)); } catch (e) { } };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -163,6 +165,49 @@
     paintSettings();
   }
 
+  /* ---------------- the author's voice: recorded clips, one per passage ---------------- */
+  // Each clip is named by a fingerprint of the book and the words it speaks, so only someone who has the text can find it.
+  const AU = new Audio(); AU.preload = 'auto'; AU.setAttribute('playsinline', ''); let auSrcNode = null, auDry = null, auWet = null, auUnlocked = false;
+  const SILENT = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//OEwAAAAAAAAAAAAEluZm8AAAAPAAAABgAAAwAAYGBgYGBgYGBgYGBgYGBgYICAgICAgICAgICAgICAgICAoKCgoKCgoKCgoKCgoKCgoMDAwMDAwMDAwMDAwMDAwMDA4ODg4ODg4ODg4ODg4ODg4OD/////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQDwAAAAAAAAAMArPq/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//NExAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExFMAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKYAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
+  const hashes = new Map(), have = new Map(); let clipHits = 0, clipMiss = 0;
+  let authorBook = CAN_CLIP ? fetch('voice/on.txt', { cache: 'no-cache' }).then(r => r.ok).catch(() => false) : Promise.resolve(false), authorOn = false;
+  authorBook.then(v => { authorOn = v; paintSettings(); });
+  async function clipName(text) {
+    if (hashes.has(text)) return hashes.get(text);
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(BOOK + '|' + text));
+    const hx = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24); hashes.set(text, hx); return hx;
+  }
+  const clipUrl = hx => 'voice/' + hx + '.mp3';
+  function probe(text) { // warm the next clip and learn whether it exists
+    if (!CAN_CLIP || !pref.author || !authorOn) return Promise.resolve(false); if (have.has(text)) return have.get(text);
+    const pr = clipName(text).then(hx => fetch(clipUrl(hx), { cache: 'force-cache' }).then(r => r.ok ? r.blob().then(() => true) : false)).catch(() => false);
+    have.set(text, pr); return pr;
+  }
+  function unlockAudio() { if (auUnlocked) return; auUnlocked = true; try { AU.src = SILENT; const p = AU.play(); if (p) p.catch(() => { }); } catch (e) { } }
+  function routeVoice() { // the voice goes through the sound desk so Scripture can sound like it is read in a great hall
+    if (auSrcNode || !ac || ac.state !== 'running') return;
+    try { auSrcNode = ac.createMediaElementSource(AU); auDry = ac.createGain(); auWet = ac.createGain(); auWet.gain.value = 0; auSrcNode.connect(auDry); auDry.connect(ac.destination); auSrcNode.connect(auWet); auWet.connect(wet); } catch (e) { auSrcNode = null; }
+  }
+  const HALL = { scripture: 0.55, vision: 0.45, prayer: 0.35, title: 0.25, testimony: 0.15 };
+  function playClip(text, cat, onWord, onEnd, onMiss, myRun) {
+    if (!CAN_CLIP || !pref.author) return onMiss();
+    authorBook.then(() => probe(text)).then(ok => {
+      if (myRun !== run) return; if (!ok) { clipMiss++; return onMiss(); }
+      clipName(text).then(hx => {
+        if (myRun !== run) return; clipHits++; paintVoice();
+        routeVoice(); if (auWet && ac) auWet.gain.setTargetAtTime(pref.fx ? (HALL[cat] || 0) : 0, ac.currentTime, 0.05);
+        AU.onended = null; AU.onerror = null; AU.src = clipUrl(hx); AU.playbackRate = Math.max(0.6, Math.min(2, pref.rate * (CAT[cat] ? Math.max(0.92, CAT[cat].rate) : 1)));
+        try { AU.preservesPitch = true; AU.webkitPreservesPitch = true; } catch (e) { }
+        let done = false, raf = 0; const end = () => { if (done) return; done = true; cancelAnimationFrame(raf); clearTimeout(guard); if (myRun === run) onEnd(); };
+        const tickHL = () => { if (done || myRun !== run) return; if (AU.duration && isFinite(AU.duration)) onWord(Math.min(text.length - 1, Math.floor(text.length * Math.max(0, AU.currentTime - 0.12) / Math.max(0.1, AU.duration - 0.25)))); raf = requestAnimationFrame(tickHL); };
+        AU.onended = end; AU.onerror = () => { if (done) return; done = true; cancelAnimationFrame(raf); clearTimeout(guard); if (myRun === run) onMiss(); };
+        const guard = setTimeout(end, 60000);
+        const p = AU.play(); if (p) p.then(() => { raf = requestAnimationFrame(tickHL); }).catch(() => { if (!done) { done = true; clearTimeout(guard); if (myRun === run) onMiss(); } });
+      });
+    });
+  }
+  function stopClip() { try { AU.onended = null; AU.onerror = null; AU.pause(); } catch (e) { } }
+
   /* ---------------- turning a page into a reading ---------------- */
   const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}\u{E0020}-\u{E007F}]/gu;
   function sayToken(w) {
@@ -188,7 +233,8 @@
     for (const [a, b, w] of toks) { const t = sayToken(w); if (!t) continue; if (/^[,;.]$/.test(t)) { spoken = spoken.trimEnd() + t + ' '; continue; } map.push([spoken.length, a, b]); spoken += t + ' '; }
     spoken = spoken.trim(); if (item.post) spoken += ' ' + item.post;
     const chunks = []; let start = 0;
-    const sents = spoken.match(/[^.!?;:]+[.!?;:]*["’”)]*\s*/g) || [spoken]; let cur = '';
+    const sents = []; for (const x of (spoken.match(/[^.!?;:]+[.!?;:]*["’”)]*\s*/g) || [spoken])) { if (x.length <= 200) { sents.push(x); continue; } let part = ''; for (const piece of x.split(/(?<=,\s)/)) { if ((part + piece).length > 200 && part) { sents.push(part); part = ''; } part += piece; } if (part) sents.push(part); }
+    let cur = '';
     for (const x of sents) { if ((cur + x).length > 190 && cur) { chunks.push([start, cur]); start += cur.length; cur = ''; } cur += x; }
     if (cur.trim()) chunks.push([start, cur]);
     item.spoken = spoken; item.chunks = chunks; item.map = map; item.nodes = nodes; item.raw = s;
@@ -267,7 +313,16 @@
     const item = Q[qi]; if (!item) return finish(myRun);
     if (!item.chunks) build(item);
     if (ci >= item.chunks.length) return nextItem(myRun);
-    const [base, text] = item.chunks[ci], u = new SpeechSynthesisUtterance(text), cat = CAT[item.cat], v = voiceFor(item);
+    const [base, raw] = item.chunks[ci], text = raw.trim();
+    const nx = item.chunks[ci + 1] || (Q[qi + 1] && (Q[qi + 1].chunks || build(Q[qi + 1]).chunks)[0]); if (nx) probe(nx[1].trim());
+    const wordAt = at => { let k = -1; for (let j = 0; j < item.map.length; j++) { if (item.map[j][0] <= base + at) k = j; else break; } if (k >= 0) hl(item, item.map[k][1], item.map[k][2]); };
+    playClip(text, item.cat, wordAt, () => { ci++; speakChunk(myRun); }, () => ttsChunk(myRun, item, base, raw), myRun);
+  }
+  function ttsChunk(myRun, item, base, text) {
+    if (myRun !== run || state !== 'playing') return;
+    if (!HAS_TTS) { ci++; return speakChunk(myRun); }
+    paintVoice(true);
+    const u = new SpeechSynthesisUtterance(text), cat = CAT[item.cat], v = voiceFor(item);
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
     u.rate = Math.max(0.5, Math.min(2, pref.rate * cat.rate)); u.pitch = v === vAlt && !pref.two ? cat.pitch : cat.pitch * (v === vAlt ? 1 : 1); u.volume = 1;
     u.onboundary = e => { if (myRun !== run || e.name === 'sentence') return; const at = base + e.charIndex; let k = -1; for (let j = 0; j < item.map.length; j++) { if (item.map[j][0] <= at) k = j; else break; } if (k >= 0) hl(item, item.map[k][1], item.map[k][2]); };
@@ -296,7 +351,7 @@
     const gap = pauseAfter(item, next); qi++;
     setTimeout(() => startItem(myRun), gap);
   }
-  function say(t) { const u = new SpeechSynthesisUtterance(t); if (vMain) { u.voice = vMain; u.lang = vMain.lang; } u.rate = pref.rate; SS.speak(u); }
+  function say(t) { const r = run; playClip(t, 'scenario', () => { }, () => { }, () => { if (!HAS_TTS || r !== run) return; const u = new SpeechSynthesisUtterance(t); if (vMain) { u.voice = vMain; u.lang = vMain.lang; } u.rate = pref.rate; SS.speak(u); }, r); }
   function finish(myRun) {
     if (myRun !== run) return; mark(null);
     const nx = [...document.querySelectorAll('.pager a')].find(a => /→/.test(a.textContent) || a.classList.contains('next'));
@@ -309,11 +364,11 @@
   function play(from) {
     audio(); if (!Q.length) Q = queue(); if (!Q.length) return;
     if (from != null) qi = Math.max(0, Math.min(Q.length - 1, from));
-    run++; SS.cancel(); try { const w = new SpeechSynthesisUtterance(' '); w.volume = 0; SS.speak(w); } catch (e) { } // iPhones only start speech from a tap
+    run++; SS.cancel(); stopClip(); unlockAudio(); if (HAS_TTS) try { const w = new SpeechSynthesisUtterance(' '); w.volume = 0; SS.speak(w); } catch (e) { } // iPhones only start speech from a tap
     state = 'playing'; waitScn = null; lastCat = null; paint(); startItem(run);
   }
-  function pause() { run++; SS.cancel(); state = 'paused'; hl(null); if (bed && ac) bed.v.gain.setTargetAtTime(0.0001, ac.currentTime, 0.3); bed = null; lastCat = null; paint(); }
-  function stop() { run++; SS.cancel(); state = 'idle'; autoNext = false; mark(null); stopBed(); lastCat = null; document.body.classList.remove('ra-open'); paint(); }
+  function pause() { run++; SS.cancel(); stopClip(); state = 'paused'; hl(null); if (bed && ac) bed.v.gain.setTargetAtTime(0.0001, ac.currentTime, 0.3); bed = null; lastCat = null; paint(); }
+  function stop() { run++; SS.cancel(); stopClip(); state = 'idle'; autoNext = false; mark(null); stopBed(); lastCat = null; document.body.classList.remove('ra-open'); paint(); }
   function skip(d) {
     if (!Q.length) Q = queue(); let k = qi + d;
     if (d > 0) { const c = Q[qi] && Q[qi].cat; while (k < Q.length - 1 && Q[k].cat === c && !Q[k].heading && false) k++; }
@@ -327,7 +382,7 @@
     const cur = Q[qi], s = sig(cur); Q = queue();
     if (navigated) {
       if (autoNext) { autoNext = false; qi = 0; follow = true; scrollTo(0, 0); setTimeout(() => play(0), 500); return; }
-      if (state !== 'idle') { run++; SS.cancel(); mark(null); state = 'paused'; stopBed(); lastCat = null; }
+      if (state !== 'idle') { run++; SS.cancel(); stopClip(); mark(null); state = 'paused'; stopBed(); lastCat = null; }
       qi = 0; paint(); return;
     }
     if (state === 'waiting') { const k = Q.findIndex(x => x.el.matches('.scn-verdict')); if (k >= 0) { play(k); return; } }
@@ -346,6 +401,7 @@ body.ra-open{padding-bottom:150px}
 .ra-open .ra-bar{display:flex}
 .ra-row{display:flex;align-items:center;gap:6px}
 .ra-cat{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:color-mix(in srgb,var(--ra-glow,#f3dc9a) 22%,transparent);color:var(--ra-glow,#f3dc9a);font-weight:800;white-space:nowrap;transition:background .5s,color .5s}
+.ra-who{font-size:11px;font-weight:700;color:rgba(255,255,255,.7);white-space:nowrap;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.18)}.ra-who:empty{display:none}
 .ra-msg{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgba(255,255,255,.75);font-weight:500}
 .ra-b{min-width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0 8px}
 .ra-b.main{min-width:52px;background:#f3dc9a;color:#1a120c;border-color:#f3dc9a;font-size:18px}
@@ -370,7 +426,7 @@ body.locked .ra-fab,body.pdf .ra-fab,body.pdf .ra-bar,body.locked .ra-bar{displa
   ui.innerHTML = `<div class="ra-glow" aria-hidden="true"></div>
   <button class="ra-fab" type="button" aria-label="Read this page aloud"><b aria-hidden="true">🔊</b><span>Listen</span></button>
   <div class="ra-bar" role="region" aria-label="Read aloud">
-    <div class="ra-row"><span class="ra-cat" aria-live="polite">🔊 Ready</span><span class="ra-msg"></span><span class="ra-sp"></span>
+    <div class="ra-row"><span class="ra-cat" aria-live="polite">🔊 Ready</span><span class="ra-who" title="Who is reading"></span><span class="ra-msg"></span><span class="ra-sp"></span>
       <button class="ra-b" data-ra="follow" title="Follow the reading on screen" aria-pressed="true">📍</button>
       <button class="ra-b" data-ra="set" title="Voice and sound settings" aria-expanded="false">⚙️</button>
       <button class="ra-b" data-ra="close" title="Close read aloud" aria-label="Close read aloud">✕</button></div>
@@ -378,11 +434,12 @@ body.locked .ra-fab,body.pdf .ra-fab,body.pdf .ra-bar,body.locked .ra-bar{displa
       <span class="ra-sp"></span><button class="ra-b" data-ra="rate" title="Reading speed">1×</button><button class="ra-b" data-ra="fx" title="Sound effects and music" aria-pressed="true">🎵</button></div>
     <div class="ra-prog"><i></i></div>
     <div class="ra-set">
-      <label>🗣️ Voice <select data-ra="voice"></select></label>
+      <label><input type="checkbox" data-ra="author"> 🎙️ Read in the author’s voice</label>
+      <label>🗣️ Device voice <select data-ra="voice"></select></label>
       <label><input type="checkbox" data-ra="two"> A second voice reads the Scripture</label>
       <label>🎵 Effects <input type="range" min="0" max="1" step="0.05" data-ra="vol"></label>
       <label><input type="checkbox" data-ra="auto"> Carry on to the next chapter</label>
-      <div class="ra-note">Read with your device’s own voice. Tap any paragraph to read from there. More natural voices: Microsoft Edge offers Nigerian English voices, and Chrome offers Google voices.</div>
+      <div class="ra-note">The author’s voice is recreated with AI from the author’s own recordings, with the author’s permission. Any passage not yet recorded is read by your device’s voice. Tap any paragraph to read from there. More natural voices: Microsoft Edge offers Nigerian English voices, and Chrome offers Google voices.</div>
     </div>
   </div>`;
   const mount = () => { if (!document.body) return setTimeout(mount, 50); document.body.appendChild(ui); boot(); };
@@ -397,9 +454,11 @@ body.locked .ra-fab,body.pdf .ra-fab,body.pdf .ra-bar,body.locked .ra-bar{displa
     q('[data-ra=rate]').textContent = pref.rate + '×'; q('[data-ra=fx]').setAttribute('aria-pressed', String(pref.fx)); q('[data-ra=follow]').setAttribute('aria-pressed', String(follow));
     paintProgress();
   }
+  function paintVoice(device) { const w = ui.isConnected && q('.ra-who'); if (!w) return; w.textContent = device || !pref.author ? '🗣️ Device voice' : clipHits ? '🎙️ Author’s voice' : ''; }
   function paintSettings() {
     if (!ui.isConnected) return; const s = q('[data-ra=voice]');
     s.innerHTML = voices.length ? voices.map(v => `<option value="${v.name.replace(/"/g, '&quot;')}"${v === vMain ? ' selected' : ''}>${v.name.replace(/</g, '&lt;')} (${v.lang})</option>`).join('') : '<option>Your device’s default voice</option>';
+    q('[data-ra=author]').checked = pref.author; q('[data-ra=author]').disabled = !CAN_CLIP || !authorOn; q('[data-ra=author]').parentElement.lastChild.textContent = authorOn ? ' 🎙️ Read in the author’s voice' : ' 🎙️ The author’s voice for this book is coming soon';
     q('[data-ra=two]').checked = pref.two; q('[data-ra=two]').disabled = !vAlt; q('[data-ra=vol]').value = pref.vol; q('[data-ra=auto]').checked = pref.auto;
   }
   function boot() {
@@ -416,6 +475,7 @@ body.locked .ra-fab,body.pdf .ra-fab,body.pdf .ra-bar,body.locked .ra-bar{displa
     });
     q('[data-ra=voice]').onchange = e => { pref.voice = e.target.value; savePref(); loadVoices(); if (state === 'playing') play(qi); };
     q('[data-ra=two]').onchange = e => { pref.two = e.target.checked; savePref(); };
+    q('[data-ra=author]').onchange = e => { pref.author = e.target.checked; savePref(); have.clear(); paintVoice(); if (state === 'playing') play(qi); };
     q('[data-ra=vol]').oninput = e => { pref.vol = +e.target.value; savePref(); audio(); setVol(); };
     q('[data-ra=auto]').onchange = e => { pref.auto = e.target.checked; savePref(); };
     // tap a paragraph to read from there
@@ -430,10 +490,10 @@ body.locked .ra-fab,body.pdf .ra-fab,body.pdf .ra-bar,body.locked .ra-bar{displa
     const watch = () => { const m = $('#main'); if (!m) return setTimeout(watch, 400); mo = new MutationObserver(() => { clearTimeout(deb); deb = setTimeout(onDom, 80); }); mo.observe(m, { childList: true }); };
     watch();
     addEventListener('hashchange', () => { clearTimeout(deb); deb = setTimeout(onDom, 120); });
-    addEventListener('pagehide', () => SS.cancel());
+    addEventListener('pagehide', () => { SS.cancel(); stopClip(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing' && /iPhone|iPad/.test(navigator.userAgent)) pause(); });
   }
   function firstVisible() { const k = Q.findIndex(x => { const r = x.el.getBoundingClientRect(); return r.bottom > 80 && r.top < innerHeight; }); return Math.max(0, k); }
   mount();
-  window.ONNI_READ = { play: () => play(), pause, stop, get state() { return state; }, get queue() { return Q.map(x => [x.cat, x.heading ? 'H' : '', x.tel.textContent.trim().slice(0, 60)]); }, get item() { return qi; } };
+  window.ONNI_READ = { scan: () => queue().map(x => [x.cat, x.tel.textContent.trim()]), chunks: () => queue().map(x => build(x).chunks.map(c => c[1].trim())), play: () => play(), pause, stop, get state() { return state; }, get queue() { return Q.map(x => [x.cat, x.heading ? 'H' : '', x.tel.textContent.trim().slice(0, 60)]); }, get item() { return qi; } };
 })();
