@@ -1,4 +1,4 @@
-/* Continue where you stopped, and a way back to the ONNI Bookshop.
+/* Continue where you stopped, a way back to The Living Library, and reading days for the reader's streak.
    Saves the reader's place (page and scroll position) on this device and in their account,
    and brings them back to it the next time they open the book on any phone or computer. */
 (function () {
@@ -36,19 +36,21 @@
 
   // 3. While reading: remember the place.
   const label = () => { const t = document.title.split(' · '); if (t.length > 1) return t[0].slice(0, 70); const h = document.querySelector('main h1, #main h1, h1'); return h ? h.textContent.trim().slice(0, 70) : ''; };
-  let tm = null, cloudT = 0, cloudTm = null;
+  let tm = null, cloudT = 0, cloudTm = null, newDay = null;
   function save() {
     if (!isOpen() || restoring) return;
     const p = { h: hashOf(), y: Math.round(scrollY), t: Date.now(), l: label() };
     try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {}
     saved = p; clearTimeout(cloudTm);
+    const day = new Date().toISOString().slice(0, 10); let days = []; try { days = JSON.parse(localStorage.getItem('onni-days') || '[]'); } catch (e) {}
+    if (!days.includes(day)) { days.push(day); try { localStorage.setItem('onni-days', JSON.stringify(days.slice(-400))); } catch (e) {} newDay = day; }
     const wait = Math.max(0, 12000 - (Date.now() - cloudT)); cloudTm = setTimeout(() => cloud(p), wait);
   }
   function fb() { const f = window.firebase; return f && f.apps && f.apps.length && f.auth().currentUser ? f : null; }
   function cloud(p) {
     const f = fb(); if (!f) return; cloudT = Date.now();
     f.firestore().collection('users').doc(f.auth().currentUser.uid)
-      .set({ progress: { pos: { [BOOK]: p } }, updatedAt: f.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(e => console.warn(e));
+      .set({ progress: Object.assign({ pos: { [BOOK]: p } }, newDay ? { days: { [newDay]: true } } : {}), updatedAt: f.firestore.FieldValue.serverTimestamp() }, { merge: true }).then(() => { newDay = null; }).catch(e => console.warn(e));
   }
   const later = () => { clearTimeout(tm); tm = setTimeout(save, 1200); };
   addEventListener('scroll', later, { passive: true });
@@ -75,10 +77,10 @@
     });
   })(0);
 
-  // 5. The way back to the bookshop.
+  // 5. The way back to the library.
   function shopLink() {
     if (document.querySelector('.onni-shop')) return;
-    const a = document.createElement('a'); a.className = 'onni-shop'; a.href = SHOP + '#' + BOOK; a.innerHTML = '<span aria-hidden="true">🏛️</span><span>Bookshop</span>'; a.title = 'Back to the ONNI Bookshop';
+    const a = document.createElement('a'); a.className = 'onni-shop'; a.href = SHOP + '#' + BOOK; a.innerHTML = '<span aria-hidden="true">📚</span><span>Living Library</span>'; a.title = 'Back to The Living Library';
     a.onclick = () => flush();
     document.body.appendChild(a);
   }
