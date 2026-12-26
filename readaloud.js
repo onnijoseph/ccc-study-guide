@@ -8,7 +8,8 @@
   const HAS_TTS = 'speechSynthesis' in window && !!window.SpeechSynthesisUtterance;
   const CAN_CLIP = !!(window.crypto && crypto.subtle && window.TextEncoder);
   if (!HAS_TTS && !CAN_CLIP) return;
-  const me = document.currentScript, BOOK = (me && me.dataset.book) || 'book';
+  const me = document.currentScript, BOOK = (me && me.dataset.book) || 'book', HOOK = window.ONNI_RA || {};
+  const bookKey = () => HOOK.book ? HOOK.book() : BOOK;
   const SS = HAS_TTS ? window.speechSynthesis : { speak() { }, cancel() { }, getVoices() { return []; }, set onvoiceschanged(f) { } }, $ = (s, r = document) => r.querySelector(s);
   const PREF_KEY = 'onni-ra', LS = (() => { try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch (e) { return {}; } })();
   const pref = Object.assign({ rate: 1, fx: true, vol: 0.7, two: true, auto: true, voice: '', author: true }, LS);
@@ -31,10 +32,12 @@
     story:      { e: '🌍', n: 'Real life',    c: '#8fe0b0', rate: 1.02, pitch: 1.02 },
     scenario:   { e: '🎯', n: 'Scenario',     c: '#ff6b8a', rate: 1.02, pitch: 1 },
     figure:     { e: '📐', n: 'Diagram',      c: '#cfe2ff', rate: 1, pitch: 1 },
-    verdict:    { e: '🏁', n: 'Outcome',      c: '#ffe08a', rate: 0.97, pitch: 1 }
+    verdict:    { e: '🏁', n: 'Outcome',      c: '#ffe08a', rate: 0.97, pitch: 1 },
+    bible:      { e: '📜', n: 'Holy Bible',   c: '#ffd27a', rate: 0.93, pitch: 0.97 },
+    hymn:       { e: '🎶', n: 'Hymn',         c: '#c9b6ff', rate: 0.92, pitch: 0.98 }
   };
   const RULES = [
-    ['scenario', '.scn-opt'], ['verdict', '.scn-out'], ['reflection', '.scn-you'], ['act', '.scn-week'], ['scenario', '.scn'],
+    ['bible', '.bible-text'], ['hymn', '.hymn-text'], ['scenario', '.scn-opt'], ['verdict', '.scn-out'], ['reflection', '.scn-you'], ['act', '.scn-week'], ['scenario', '.scn'],
     ['scripture', '.verse, blockquote, .epi, .ref, .refs, .story > .box, .pkey'],
     ['prayer', '.ppw, .prayer, .box.prayer'], ['testimony', '.circlebox'], ['vision', '.vision'],
     ['reflection', '.think, .box.reflection, .box.questions, .qz'], ['act', '.chk, .box.takeaways'],
@@ -52,7 +55,7 @@
   const SKIP = 'nav,#nav,#topbar,.pager,.donebar,.toolbar,.chips,.pmark,.big,.psn,.scn-who,.scn-all,.scn-again,.scn-tag,textarea,.hint,svg,#gate,.ra-ui,figure.dia,figure.viz,.legend,.field,.stats,.strip,.plist,.parts,.symrow,select,.ctas,.muted,.ra-skip,.lines,.box.questions>p';
 
   /* ---------------- sound: made live with the Web Audio API ---------------- */
-  const ROOT = { ccc: 62, kp: 58, si: 67, bw: 63, sw: 65, inc: 57 }[BOOK] || 60;
+  const ROOT = { ccc: 62, kp: 58, si: 67, bw: 63, sw: 65, inc: 57, bible: 60, hymns: 62 }[BOOK] || 60;
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
   let ac = null, master = null, wet = null, bed = null;
   function audio() {
@@ -107,7 +110,9 @@
     story:      { n: [0, 4, 7], w: 'triangle', cut: 1800, g: 0.012, o: -12, extra: 'arp' },
     scenario:   { n: [0, 1, 7], w: 'sine', cut: 0, g: 0.014, o: -24, extra: 'heart' },
     figure:     { n: [0, 7, 14], w: 'sine', cut: 0, g: 0.014, o: 0 },
-    verdict:    { n: [0, 4, 7, 12], w: 'sine', cut: 0, g: 0.016, o: 0 }
+    verdict:    { n: [0, 4, 7, 12], w: 'sine', cut: 0, g: 0.016, o: 0 },
+    bible:      { n: [0, 7, 12, 16, 19], w: 'triangle', cut: 1600, g: 0.014, o: -12, trem: 0.07 },
+    hymn:       { n: [0, 4, 7, 12], w: 'sawtooth', cut: 900, g: 0.01, o: -12 }
   };
   function setBed(cat) {
     if (!ac) return; const key = pref.fx ? cat : 'off'; if (bed && bed.key === key) return;
@@ -135,6 +140,8 @@
     switch (cat) {
       case 'title': noise({ d: 0.7, g: 0.08, f1: 300, f2: 4000 }); [0, 7, 12, 19].forEach((s, i) => ping(ROOT + 12 + s, 0.15 + i * 0.09, 0.06)); if (BOOK === 'kp') { tone(hz(ROOT - 24), { d: 0.8, g: 0.18, rv: 0.5 }); } return 0.75;
       case 'scripture': bell(ROOT + 12, 0, 0.14); return 0.7;
+      case 'hymn': chord([ROOT - 12, ROOT - 5, ROOT, ROOT + 4], { d: 2.4, type: 'sawtooth', g: 0.028, a: 0.3, cut: 1100, rv: 0.9 }); return 1;
+      case 'bible': bell(ROOT, 0, 0.12, 5); noise({ d: 0.9, g: 0.05, f1: 300, f2: 4000 }); return 0.9;
       case 'vision': noise({ d: 1.4, g: 0.05, f1: 200, f2: 1800, q: 0.7 }); [0, 7, 14].forEach((s, i) => ping(ROOT + 12 + s, i * 0.25, 0.05)); return 0.9;
       case 'testimony': [0, 4, 7].forEach((s, i) => pluck(ROOT + s, i * 0.12, 0.08)); return 0.55;
       case 'prayer': chord([ROOT - 12, ROOT - 5, ROOT, ROOT + 4], { d: 2.2, type: 'sawtooth', g: 0.03, a: 0.4, cut: 1000, rv: 0.9 }); return 0.9;
@@ -170,25 +177,26 @@
   const AU = new Audio(); AU.preload = 'auto'; AU.setAttribute('playsinline', ''); let auSrcNode = null, auDry = null, auWet = null, auUnlocked = false;
   const SILENT = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//OEwAAAAAAAAAAAAEluZm8AAAAPAAAABgAAAwAAYGBgYGBgYGBgYGBgYGBgYICAgICAgICAgICAgICAgICAoKCgoKCgoKCgoKCgoKCgoMDAwMDAwMDAwMDAwMDAwMDA4ODg4ODg4ODg4ODg4ODg4OD/////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQDwAAAAAAAAAMArPq/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//NExAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExFMAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKYAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
   const hashes = new Map(), have = new Map(); let clipHits = 0, clipMiss = 0;
-  let authorBook = CAN_CLIP ? fetch('voice/on.txt', { cache: 'no-cache' }).then(r => r.ok).catch(() => false) : Promise.resolve(false), authorOn = false;
-  authorBook.then(v => { authorOn = v; paintSettings(); });
+  let authorBook, authorOn = false;
+  const checkAuthor = () => { authorBook = CAN_CLIP ? (HOOK.ready ? HOOK.ready() : fetch('voice/on.txt', { cache: 'no-cache' }).then(r => r.ok)).catch(() => false) : Promise.resolve(false); have.clear(); authorBook.then(v => { authorOn = !!v; paintSettings(); paintVoice(); }); };
+  checkAuthor();
   async function clipName(text) {
-    if (hashes.has(text)) return hashes.get(text);
-    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(BOOK + '|' + text));
-    const hx = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24); hashes.set(text, hx); return hx;
+    const hk = bookKey() + '|' + text; if (hashes.has(hk)) return hashes.get(hk);
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(bookKey() + '|' + text));
+    const hx = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24); hashes.set(hk, hx); return hx;
   }
-  const clipUrl = hx => 'voice/' + hx + '.mp3';
+  const clipUrl = hx => HOOK.url ? HOOK.url(hx) : 'voice/' + hx + '.mp3';
   function probe(text) { // warm the next clip and learn whether it exists
-    if (!CAN_CLIP || !pref.author || !authorOn) return Promise.resolve(false); if (have.has(text)) return have.get(text);
+    if (!CAN_CLIP || !pref.author || !authorOn) return Promise.resolve(false); const hk = bookKey() + '|' + text; if (have.has(hk)) return have.get(hk);
     const pr = clipName(text).then(hx => fetch(clipUrl(hx), { cache: 'force-cache' }).then(r => r.ok ? r.blob().then(() => true) : false)).catch(() => false);
-    have.set(text, pr); return pr;
+    have.set(hk, pr); return pr;
   }
   function unlockAudio() { if (auUnlocked) return; auUnlocked = true; try { AU.src = SILENT; const p = AU.play(); if (p) p.catch(() => { }); } catch (e) { } }
   function routeVoice() { // the voice goes through the sound desk so Scripture can sound like it is read in a great hall
     if (auSrcNode || !ac || ac.state !== 'running') return;
     try { auSrcNode = ac.createMediaElementSource(AU); auDry = ac.createGain(); auWet = ac.createGain(); auWet.gain.value = 0; auSrcNode.connect(auDry); auDry.connect(ac.destination); auSrcNode.connect(auWet); auWet.connect(wet); } catch (e) { auSrcNode = null; }
   }
-  const HALL = { scripture: 0.55, vision: 0.45, prayer: 0.35, title: 0.25, testimony: 0.15 };
+  const HALL = { hymn: 0.35, bible: 0.3, scripture: 0.55, vision: 0.45, prayer: 0.35, title: 0.25, testimony: 0.15 };
   function playClip(text, cat, onWord, onEnd, onMiss, myRun) {
     if (!CAN_CLIP || !pref.author) return onMiss();
     authorBook.then(() => probe(text)).then(ok => {
@@ -221,7 +229,7 @@
   }
   const blockish = e => { try { return !/^inline$/.test(getComputedStyle(e).display); } catch (x) { return false; } };
   function textOf(el) { // text nodes of an element, with their offsets in one string
-    const nodes = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('svg,textarea,script,style,.ra-skip,.secno,summary>.n,summary>.st') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    const nodes = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('svg,textarea,script,style,.ra-skip,.secno,summary>.n,summary>.st,.scn-verdict small') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
     let s = '', n, lastP = null; while ((n = w.nextNode())) { if (lastP && n.parentElement !== lastP && /\S$/.test(s) && /^\S/.test(n.data) && (blockish(n.parentElement) || blockish(lastP) || /^(CITE|SMALL)$/.test(n.parentElement.tagName)) && !/[(“‘"]$/.test(s)) s += blockish(n.parentElement) && blockish(lastP) && !/[.!?:;,]$/.test(s) ? ' · ' : ' '; nodes.push([n, s.length]); s += n.data; lastP = n.parentElement; if (/^(BR)$/.test((n.nextSibling || {}).nodeName || '')) s += ' '; }
     return { s, nodes };
   }
@@ -495,5 +503,5 @@ body.locked .ra-fab,body.pdf .ra-fab,body.pdf .ra-bar,body.locked .ra-bar{displa
   }
   function firstVisible() { const k = Q.findIndex(x => { const r = x.el.getBoundingClientRect(); return r.bottom > 80 && r.top < innerHeight; }); return Math.max(0, k); }
   mount();
-  window.ONNI_READ = { scan: () => queue().map(x => [x.cat, x.tel.textContent.trim()]), chunks: () => queue().map(x => build(x).chunks.map(c => c[1].trim())), play: () => play(), pause, stop, get state() { return state; }, get queue() { return Q.map(x => [x.cat, x.heading ? 'H' : '', x.tel.textContent.trim().slice(0, 60)]); }, get item() { return qi; } };
+  window.ONNI_READ = { recheck: checkAuthor, from: el => { audio(); document.body.classList.add('ra-open'); Q = queue(); const k = Q.findIndex(x => x.el === el || x.el.contains(el)); follow = true; play(Math.max(0, k)); }, scan: () => queue().map(x => [x.cat, x.tel.textContent.trim()]), chunks: () => queue().map(x => build(x).chunks.map(c => c[1].trim())), play: () => play(), pause, stop, get state() { return state; }, get queue() { return Q.map(x => [x.cat, x.heading ? 'H' : '', x.tel.textContent.trim().slice(0, 60)]); }, get item() { return qi; } };
 })();
