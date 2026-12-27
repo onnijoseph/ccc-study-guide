@@ -1,4 +1,4 @@
-/* Continue where you stopped, a way back to The Living Library, and reading days for the reader's streak.
+/* Continue where you stopped, Back and Close buttons, and reading days for the reader's streak.
    Saves the reader's place (page and scroll position) on this device and in their account,
    and brings them back to it the next time they open the book on any phone or computer. */
 (function () {
@@ -31,8 +31,8 @@
     const t = document.createElement('div'); t.className = 'onni-hint'; t.setAttribute('role', 'status'); t.textContent = '📍 Welcome back. You are where you stopped.';
     document.body.appendChild(t); setTimeout(() => t.classList.add('on'), 50); setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 600); }, 3600);
   }
-  const whenOpen = () => { if (isOpen()) { openedAt = Date.now(); shopLink(); restore(saved); return; } new MutationObserver((m, o) => { if (isOpen()) { o.disconnect(); openedAt = Date.now(); shopLink(); restore(saved); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); };
-  if (document.body) whenOpen(); else document.addEventListener('DOMContentLoaded', whenOpen);
+  const whenOpen = () => { shopLink(); if (isOpen()) { openedAt = Date.now(); restore(saved); return; } new MutationObserver((m, o) => { paintNav(); if (isOpen()) { o.disconnect(); openedAt = Date.now(); restore(saved); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); };
+  if (document.body) queueMicrotask(whenOpen); else document.addEventListener('DOMContentLoaded', whenOpen);
 
   // 3. While reading: remember the place.
   const label = () => { const t = document.title.split(' · '); if (t.length > 1) return t[0].slice(0, 70); const h = document.querySelector('main h1, #main h1, h1'); return h ? h.textContent.trim().slice(0, 70) : ''; };
@@ -77,15 +77,41 @@
     });
   })(0);
 
-  // 5. The way back to the library.
-  function shopLink() {
-    if (document.querySelector('.onni-shop')) return;
-    const a = document.createElement('a'); a.className = 'onni-shop'; a.href = SHOP + '#' + BOOK; a.innerHTML = '<span aria-hidden="true">📚</span><span>Living Library</span>'; a.title = 'Back to The Living Library';
-    a.onclick = () => flush();
-    document.body.appendChild(a);
+  // 5. Back and Close. Back returns to the page read before inside this book, then the book's home page,
+  //    then the library; it never leaves the book by surprise. Close saves the place and returns to the library.
+  const SK = 'onni-trail-' + BOOK;
+  let trail = []; try { trail = JSON.parse(sessionStorage.getItem(SK)) || []; } catch (e) {}
+  const keep = () => { try { sessionStorage.setItem(SK, JSON.stringify(trail.slice(-60))); } catch (e) {} };
+  const note = () => { const h = hashOf(); if (trail[trail.length - 1] === h) return; if (trail[trail.length - 2] === h) trail.pop(); else trail.push(h); keep(); paintNav(); };
+  if (!trail.length || trail[trail.length - 1] !== hashOf()) note();
+  addEventListener('hashchange', note);
+  const nameOf = h => { if (h === 'home') return 'the start of the book'; const a = document.querySelector('nav a[href="#' + h + '"], a[href="#' + h + '"]'); const t = a && a.textContent.replace(/\s+/g, ' ').trim(); return t ? t.slice(0, 60) : 'the previous page'; };
+  const backTo = () => trail.length > 1 ? trail[trail.length - 2] : (hashOf() !== 'home' ? 'home' : null);
+  function goBack() {
+    const t = backTo();
+    if (t === null) { flush(); location.href = SHOP + '#' + BOOK; return; }
+    if (trail.length > 1) { trail.pop(); trail.pop(); keep(); }
+    location.hash = t;
   }
+  function paintNav() {
+    const b = document.querySelector('.onni-back'); if (!b) return;
+    const t = backTo(), where = t === null ? 'The Living Library' : nameOf(t);
+    b.hidden = !isOpen(); b.title = 'Back to ' + where; b.setAttribute('aria-label', 'Back to ' + where);
+  }
+  function shopLink() {
+    if (document.querySelector('.onni-nav')) { paintNav(); return; }
+    const n = document.createElement('div'); n.className = 'onni-nav'; n.setAttribute('role', 'navigation'); n.setAttribute('aria-label', 'Back or close');
+    n.innerHTML = '<button type="button" class="onni-back">← Back</button><a class="onni-close" href="' + SHOP + '#' + BOOK + '" title="Close the book and go back to The Living Library" aria-label="Close the book and go back to The Living Library">✕ Close</a>';
+    n.querySelector('.onni-back').onclick = goBack; n.querySelector('.onni-close').onclick = () => flush();
+    document.body.appendChild(n); paintNav();
+  }
+  addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented || !isOpen()) return; if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if (document.querySelector('[aria-modal="true"]:not([hidden]), dialog[open], .navopen, .ra-open')) return; goBack(); });
   const css = document.createElement('style');
-  css.textContent = '.onni-shop{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:25;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 10px;border-radius:999px;background:rgba(26,18,12,.82);color:#f3dc9a;font:700 13px/1 Inter,system-ui,sans-serif;text-decoration:none;border:1px solid rgba(243,220,154,.35);box-shadow:0 6px 20px rgba(0,0,0,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}.onni-shop:hover{background:#1a120c}@media print{.onni-shop,.onni-hint{display:none!important}}'
+  css.textContent = '.onni-nav{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:25;display:flex;gap:8px}'
+    + '.onni-nav>*{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;font:800 14.5px/1 Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent}'
+    + '.onni-back{background:#f3dc9a;color:#2a1a0c;border:0}.onni-back[hidden]{display:none}.onni-close{background:rgba(26,18,12,.88);color:#fff8ec;border:1px solid rgba(243,220,154,.4)}.onni-nav>*:hover{filter:brightness(1.08)}.onni-nav>*:focus-visible{outline:3px solid #c99a2e;outline-offset:2px}'
+    + '@media(max-width:380px){.onni-nav>*{padding:0 12px;font-size:13.5px}}.ra-open .onni-nav{display:none}@media print{.onni-nav,.onni-hint{display:none!important}}'
     + '.onni-hint{position:fixed;left:50%;top:14px;transform:translate(-50%,-16px);z-index:61;padding:10px 16px;border-radius:14px;background:rgba(26,18,12,.92);color:#fff8ec;font:600 14px Inter,system-ui,sans-serif;opacity:0;transition:.45s;pointer-events:none;max-width:92vw;text-align:center}.onni-hint.on{opacity:1;transform:translate(-50%,0)}';
   document.head.appendChild(css);
 })();
