@@ -161,14 +161,15 @@
   let voices = [], vMain = null, vAlt = null;
   const FEMALE = /female|zira|aria|jenny|sonia|libby|samantha|karen|moira|tessa|serena|ezinne|leah|natasha|hazel|susan|victoria|fiona|kate|emma|ava|allison|joanna|salli/i;
   const MALE = /male|abeo|ryan|guy|daniel|thomas|arthur|george|christopher|eric|davis|tony|alex|fred|oliver|william|james|liam|brian/i;
-  function rank(v) { const l = (v.lang || '').toLowerCase().replace('_', '-'); if (!l.startsWith('en')) return -1;
+  function rank(v) { const l = (v.lang || '').toLowerCase().replace('_', '-'); if (/^(yo|ha|ig)/.test(l)) return 0; if (!l.startsWith('en')) return -1;
     let s = l === 'en-ng' ? 60 : l === 'en-gb' ? 30 : l === 'en-us' ? 22 : l.startsWith('en-za') || l.startsWith('en-ke') || l.startsWith('en-gh') ? 26 : 12;
     if (/natural|neural|online|premium|enhanced/i.test(v.name)) s += 40; if (/google/i.test(v.name)) s += 14; if (MALE.test(v.name) && !FEMALE.test(v.name)) s += 6; return s; }
+  const textLang = () => { try { const l = (window.ONNI_RA && window.ONNI_RA.lang && window.ONNI_RA.lang()) || (document.documentElement.lang || 'en').slice(0, 2); return /^(yo|ha|ig)$/.test(l) ? l : 'en'; } catch (e) { return 'en'; } };
   function loadVoices() {
     voices = SS.getVoices().filter(v => rank(v) >= 0).sort((a, b) => rank(b) - rank(a));
-    vMain = voices.find(v => v.name === pref.voice) || voices[0] || null;
+    const en = voices.filter(v => !/^(yo|ha|ig)/i.test(v.lang)); vMain = en.find(v => v.name === pref.voice) || en[0] || null;
     const g = v => FEMALE.test(v.name) ? 'f' : MALE.test(v.name) ? 'm' : '?';
-    vAlt = vMain ? (voices.find(v => v !== vMain && g(v) !== g(vMain) && g(v) !== '?') || voices.find(v => v !== vMain) || null) : null;
+    vAlt = vMain ? (en.find(v => v !== vMain && g(v) !== g(vMain) && g(v) !== '?') || en.find(v => v !== vMain) || null) : null;
     paintSettings();
   }
 
@@ -330,8 +331,8 @@
     if (myRun !== run || state !== 'playing') return;
     if (!HAS_TTS) { ci++; return speakChunk(myRun); }
     paintVoice(true);
-    const u = new SpeechSynthesisUtterance(text), cat = CAT[item.cat], v = voiceFor(item);
-    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
+    const u = new SpeechSynthesisUtterance(text), cat = CAT[item.cat], lg = textLang(), v = lg !== 'en' ? voices.find(x => (x.lang || '').toLowerCase().startsWith(lg)) || voiceFor(item) : voiceFor(item);
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lg !== 'en' ? lg + '-NG' : 'en-GB';
     u.rate = Math.max(0.5, Math.min(2, pref.rate * cat.rate)); u.pitch = v === vAlt && !pref.two ? cat.pitch : cat.pitch * (v === vAlt ? 1 : 1); u.volume = 1;
     u.onboundary = e => { if (myRun !== run || e.name === 'sentence') return; const at = base + e.charIndex; let k = -1; for (let j = 0; j < item.map.length; j++) { if (item.map[j][0] <= at) k = j; else break; } if (k >= 0) hl(item, item.map[k][1], item.map[k][2]); };
     let done = false; const end = () => { if (done) return; done = true; clearTimeout(guard); if (myRun !== run) return; ci++; speakChunk(myRun); };
@@ -465,7 +466,7 @@ body.locked .ra-fab,body.pdf .ra-fab,body.pdf .ra-bar,body.locked .ra-bar{displa
   function paintVoice(device) { const w = ui.isConnected && q('.ra-who'); if (!w) return; w.textContent = device || !pref.author ? '🗣️ Device voice' : clipHits ? '🎙️ Author’s voice' : ''; }
   function paintSettings() {
     if (!ui.isConnected) return; const s = q('[data-ra=voice]');
-    s.innerHTML = voices.length ? voices.map(v => `<option value="${v.name.replace(/"/g, '&quot;')}"${v === vMain ? ' selected' : ''}>${v.name.replace(/</g, '&lt;')} (${v.lang})</option>`).join('') : '<option>Your device’s default voice</option>';
+    s.innerHTML = voices.length ? voices.filter(v => !/^(yo|ha|ig)/i.test(v.lang)).map(v => `<option value="${v.name.replace(/"/g, '&quot;')}"${v === vMain ? ' selected' : ''}>${v.name.replace(/</g, '&lt;')} (${v.lang})</option>`).join('') : '<option>Your device’s default voice</option>';
     q('[data-ra=author]').checked = pref.author; q('[data-ra=author]').disabled = !CAN_CLIP || !authorOn; q('[data-ra=author]').parentElement.lastChild.textContent = authorOn ? ' 🎙️ Read in the author’s voice' : ' 🎙️ The author’s voice for this book is coming soon';
     q('[data-ra=two]').checked = pref.two; q('[data-ra=two]').disabled = !vAlt; q('[data-ra=vol]').value = pref.vol; q('[data-ra=auto]').checked = pref.auto;
   }
